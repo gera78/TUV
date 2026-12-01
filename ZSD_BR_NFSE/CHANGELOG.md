@@ -4,15 +4,15 @@ Cada versão lista os problemas tratados, o que foi alterado e os objetos SAP a 
 
 | Versão | Data | Alterado por | Resumo |
 |---|---|---|---|
-| [0.8](#versão-08--em-andamento) | 01.12.2026 – | Alexandre Marcondes Silva | Revisão da versão ativa no SAP (01.12.2026): PIS/COFINS, texto de cabeçalho; open topics novos |
-| [0.7](#versão-07--em-andamento) | 06.11.2026 – 01.12.2026 | Alexandre Marcondes Silva | Open topics da 0.5: simulação no Validate only, descrição em PT, série e código de recolhimento por parâmetro |
+| [0.8](#versão-08--01122026) | 01.12.2026 | Alexandre Marcondes Silva | Revisão da versão ativa no SAP (01.12.2026): PIS/COFINS, texto de cabeçalho; open topics novos |
+| [0.7](#versão-07--06112026-a-01122026) | 06.11.2026 – 01.12.2026 | Alexandre Marcondes Silva | Open topics da 0.5: simulação no Validate only, descrição em PT, série e código de recolhimento por parâmetro |
 | [0.6](#versão-06--06112026) | 06.11.2026 | Alexandre Marcondes Silva | Ajustes após o teste de 06.11.2026 (open topics da 0.5) |
 | [0.5](#versão-05--04112026-a-06112026) | 04.11.2026 – 06.11.2026 | Alexandre Marcondes Silva | Correções do teste de criação da NF, check string da NF Writer, tabela de parâmetros classe A, mensagens de configuração como aviso |
 | [0.4](#versão-04--09102026-a-12102026) | 09.10.2026 – 12.10.2026 | Renato Santos | Versão inicial do código, gerador do DDIC, carga de parâmetros, arquivo de saída CSV |
 
 ---
 
-## Versão 0.8 – em andamento
+## Versão 0.8 – 01.12.2026
 
 **Alterado por:** Alexandre Marcondes Silva
 **Branch:** `ajustes/v0.8`
@@ -29,6 +29,18 @@ Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7e
 | 4 / P15 | Arquivo de saída: PIS/COFINS (colunas 56/57) fixos em 0,00 | Valores de PIS/COFINS **devido** da planilha (o modelo da PMSP traz 33,00 / 152,00 para R$ 2.000,00 – iguais às colunas J/K) | `ZSD_BR_NFSE_F03` |
 | 5 | Propostas de parâmetro | `TAXTYP_PIS` IPSN, `TAXTYP_COF` ICON, `TAXTYP_PIS_WHT` IPSQ, `TAXTYP_COF_WHT` ICOQ, `COLLCODE` IPSQ/ICOQ 5952 (como a NF do SD 226744 – confirmar) | `ZSD_BR_NFSE_PARM_LOAD` |
 
+### Testes da versão 0.8 (01.12.2026)
+
+Roteiro em `ZSD_BR_NFSE_Evidencias_Teste.md` (seção 4). NF de teste 226834.
+
+| Resultado | Testes |
+|---|---|
+| ✅ Passaram | T01 layout novo aceito · T02 campos PIS/COFINS gravados · T03 layout antigo rejeitado · T06 linhas de imposto PIS/COFINS (mesmos tipos da NF do SD 226744) · T07 total 2.000,00 · T08 descrição em mensagens e texto Complementar |
+| N/A | T09 texto de cabeçalho com `HDR_TEXT_ID` (OT7 encerrado – parâmetro vazio) |
+| ⏳ Pendentes | **T04** caso com erro 007 (retenções > valor do serviço; caso positivo ✅) · **T05** aviso 023 sem `TAXTYP_PIS_WHT` · **T10** CSV colunas 56/57 (depende da NFS-e autorizada na J1BNFE) |
+
+**Objetos SAP:** `ZSD_BR_NFSE_TOP`, `ZSD_BR_NFSE_F01`, `ZSD_BR_NFSE_F03` ativados em 01.12.2026; parâmetros `TAXTYP_PIS`, `TAXTYP_COF`, `TAXTYP_PIS_WHT`, `TAXTYP_COF_WHT` cadastrados. Pendente de configuração: `COLLCODE` (código de recolhimento vazio na NF 226834) e texto em português do material 4083.
+
 ### Open topics (revisão de 01.12.2026)
 
 | # | Tema | Situação |
@@ -43,7 +55,7 @@ Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7e
 
 ---
 
-## Versão 0.7 – em andamento
+## Versão 0.7 – 06.11.2026 a 01.12.2026
 
 **Alterado por:** Alexandre Marcondes Silva
 **Branch:** `ajustes/v0.7`
