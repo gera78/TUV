@@ -174,7 +174,7 @@ Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor".
 | T05 | Validação 023 PIS/COFINS | Validate only sem o parâmetro `TAXTYP_PIS_WHT` | Aviso 023 "Tax type not configured for PIS (withheld)" | | |
 | T06 | Linhas de imposto PIS/COFINS | Execução real da linha 3; export `J_1BNFSTX` | PIS devido (IPSN) 33,00 e COFINS devido (ICON) 152,00 **sem** Withholding Tax; PIS retido (IPSQ) 13,00 e COFINS retido (ICOQ) 60,00 **com** Withholding Tax / Tax Incl. in Net Value = X; CSLL, IRRF com X / X | NF 226834: IPSN 1,65% 33,00 e ICON 7,6% 152,00 sem flag; IPSQ 0,65% 13,00, ICOQ 3% 60,00, ICSQ 20,00, IIRW 30,00 com X / X; ISSA 5% 100,00 com domicílio SP 3550308 e tipo de serviço 01902 – **mesmos tipos de imposto da NF do SD 226744** | ✅ |
 | T07 | Total da NF | Export `J_1BNFDOC` da NF do T06 | Total = 2.000,00 (comparar com OT12 se `SEND_CBS_IBS` ligado) | NF 226834: 2.000,00 (`SEND_CBS_IBS` desligado – sem linhas CBS/IBS) | ✅ |
-| T08 | Texto de cabeçalho sem `HDR_TEXT_ID` | Parâmetro vazio; J1B3N | Descrição (coluna AJ) nas mensagens e no texto de cabeçalho | | |
+| T08 | Texto de cabeçalho sem `HDR_TEXT_ID` | Parâmetro vazio; J1B3N | Descrição (coluna AJ) nas mensagens e no texto de cabeçalho | NF 226834, J1B3N aba Messages: descrição da coluna AJ em 11 mensagens manuais (M-0001 a M-0011) e no texto **C-0001 "Complementar"** (informações complementares), seguida dos textos das leis (I01, COFINS, PIS); textos do item 3/4/5 (ISS, COFINS, PIS) | ✅ |
 | T09 | Texto de cabeçalho com `HDR_TEXT_ID` | Parâmetro preenchido; J1B3N | Descrição no texto de cabeçalho com o ID do parâmetro | | |
 | T10 | Arquivo de saída CSV | Opção 3 com NF autorizada do T06 | Colunas 56 / 57 = 33,00 / 152,00 | | |
 
@@ -201,4 +201,6 @@ Arquivos (SharePoint): `EXPORT_20261201_175613.xlsx` (cabeçalho), `EXPORT_20261
 | Código de recolhimento | 5952 / 1708 | vazio ⚠️ (parâmetro `COLLCODE` não cadastrado?) |
 | Descrição do material | Auditorias PBA (PT) | 1XNK misc. extra costs ⚠️ (material 4083 sem texto em PT) |
 
-Pendentes do roteiro: T04, T05, T08, T09, T10.
+Pendentes do roteiro: T04 (caso com erro 007), T05, T09, T10.
+
+**Observação do T08:** o texto C-0001 "Complementar" (informações complementares da NF) já traz a discriminação dos serviços com as quebras `|` da planilha, mais os textos legais. Isso pode atender ao `infCpl` sem a BAdI (open topic OT8) – confirmar no XML da NFS-e após o envio (J1BNFE).
