@@ -426,7 +426,7 @@ Configurações técnicas: classe de entrega **A** (aplicação – dados mestre
 | MATORG | 0 | Sim | Origem do material |
 | NF_SERIES | 1 | Não | v0.7 – série da NF; vazio = série do tipo de NF (`J_1BAA`) |
 | CBSIBS_TAXSIT / CBSIBS_CST | A01 / 000 | Não | v0.7 – situação tributária e código CBS/IBS do item (`OBJ_ITEM_ADD`) – issue #15, confirmar com o fiscal |
-| HDR_TEXT_ID | (ID de texto do cabeçalho da NF) | Não | ⏳ v0.5 – ID do texto de cabeçalho exibido na J1B3N para a discriminação dos serviços. Vazio = texto vai para `OBJ_HEADER_MSG` |
+| HDR_TEXT_ID | (vazio) | Não | v0.8 – **deixar vazio** (decisão de 01.12.2026): a descrição vai para as mensagens de cabeçalho e para o texto Complementar (C-0001) da J1B3N. Preenchido = texto de cabeçalho com esse ID (não usado) |
 | WERKS | (centro) | Não | Vazio → derivado do local de negócio (`J_1BT001WV`) |
 | TAXGRP_REQ_01 | X | Não | Grupo 01 obrigatório (msg 014) |
 | TAXGRP_REQ_02 | (vazio) | Não | Grupo 02 opcional |

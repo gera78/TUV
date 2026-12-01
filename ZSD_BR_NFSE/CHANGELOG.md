@@ -34,6 +34,7 @@ Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7e
 | # | Tema | Situação |
 |---|---|---|
 | #16 | Layout novo da planilha | ✅ corrigido nesta versão (item 3) – testar o upload |
+| OT7 | ID do texto de cabeçalho (`HDR_TEXT_ID`) | ✅ Encerrado em 01.12.2026: parâmetro **fica vazio** – a discriminação dos serviços vai para as mensagens (M-0001…) e para o texto **Complementar** (C-0001) da NF, que é o usado. Teste T09 não aplicável |
 | OT12 | Total da NF 2.040,00 com `SEND_CBS_IBS` ligado (CBS/IBS devidos somados) – NF 226771 | Fiscal: CBS/IBS como linhas de imposto ou só classificação (NF do SD)? Entram no total? |
 | OT13 | Valores fixos no código que ignoram parâmetros: `TAXLW3` = I01 (ISS > 0) / I02; tipo de ISS ISSA/ISSB/ISSE/ISSF. As validações 023/025 continuam verificando `TAXTYP_ISS` e `TAXLW3` nos parâmetros | Decidir: manter fixo (e tirar das validações) ou voltar aos parâmetros |
 | OT14 | Domicílio fiscal do ISS (`TAX_LOC`) = `SP` + município da prestação: para serviço dentro de SP (coluna V vazia) fica só `SP` (NF do SD: `SP 3550308`) | Usar o município do local de negócio quando a coluna V estiver vazia? |
