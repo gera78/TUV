@@ -167,7 +167,7 @@ Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor".
 
 | ID | Teste | Passos | Resultado esperado | Obtido | OK/NOK |
 |---|---|---|---|---|---|
-| T01 | Layout novo aceito (#16) | Upload do arquivo novo em **Validate only** | Sem mensagem 001; linhas válidas com status V | | |
+| T01 | Layout novo aceito (#16) | Upload do arquivo novo em **Validate only** | Sem mensagem 001; linhas válidas com status V | 01.12.2026: arquivo lido e validado, sem 001 – processamento chegou à verificação de duplicidade (popup "Lines already processed with success": linha 3, RPS 37379, cliente 2632597, R$ 2.000,00, critério A, arquivo 34 linha 3, NF 226751 de 06.11.2026) | ✅ |
 | T02 | Campos novos gravados | SE16 `ZSD_BR_NFSE_DATA` do arquivo do T01 | Linha 3: `PIS_DUE_AMT` 33,00, `COFINS_DUE_AMT` 152,00, `PIS_WHT_AMT` 13,00, `COFINS_WHT_AMT` 60,00; `CBS_WHT_AMT`/`IBS_WHT_AMT` 0 | | |
 | T03 | Layout antigo rejeitado | Upload de uma planilha do modelo antigo | 001 "column J: expected PIS DEVIDO" | | |
 | T04 | Validação 007 com PIS/COFINS retido | Linha com retenções (IRRF + PIS + COFINS + CSLL + INSS) maiores que o valor do serviço | 007 com o total incluindo PIS/COFINS retido | | |
@@ -179,3 +179,5 @@ Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor".
 | T10 | Arquivo de saída CSV | Opção 3 com NF autorizada do T06 | Colunas 56 / 57 = 33,00 / 152,00 | | |
 
 Evidências: exports `J_1BNFDOC` / `J_1BNFLIN` / `J_1BNFSTX` e SE16 `ZSD_BR_NFSE_DATA` na pasta *IT Unit test Documentation* do SharePoint.
+
+**Observação do T01:** a linha 3 do arquivo novo tem o mesmo RPS (37379) de uma linha já criada com sucesso (arquivo 34, NF 226751) – a verificação de duplicidade (critério A, mensagem 017) funcionou. Para os testes T02, T06 e T07 com criação de NF, usar um RPS ainda não utilizado na coluna F (ou estornar a NF 226751 – NF cancelada não conta como duplicidade).
