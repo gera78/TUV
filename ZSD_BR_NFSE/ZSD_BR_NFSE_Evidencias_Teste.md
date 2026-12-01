@@ -153,7 +153,7 @@ Observações dos últimos testes (para o fiscal):
 | Série | 1 | vazia (v0.7 / parâmetro `NF_SERIES`) |
 | Descrição do material | Português | inglês (v0.7) |
 
-NFs de teste a estornar antes de qualquer envio à Prefeitura (J1BNFE): 226751, 226752, 226753, 226756, 226758, 226759, 226761, 226764, 226771.
+NFs de teste a estornar antes de qualquer envio à Prefeitura (J1BNFE): 226751, 226752, 226753, 226756, 226758, 226759, 226761, 226764, 226771, 226834.
 
 ## 4. Roteiro de teste – versão 0.8 (PR #17)
 
@@ -168,12 +168,12 @@ Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor".
 | ID | Teste | Passos | Resultado esperado | Obtido | OK/NOK |
 |---|---|---|---|---|---|
 | T01 | Layout novo aceito (#16) | Upload do arquivo novo em **Validate only** | Sem mensagem 001; linhas válidas com status V | 01.12.2026: arquivo lido e validado, sem 001 – processamento chegou à verificação de duplicidade (popup "Lines already processed with success": linha 3, RPS 37379, cliente 2632597, R$ 2.000,00, critério A, arquivo 34 linha 3, NF 226751 de 06.11.2026) | ✅ |
-| T02 | Campos novos gravados | SE16 `ZSD_BR_NFSE_DATA` do arquivo do T01 | Linha 3: `PIS_DUE_AMT` 33,00, `COFINS_DUE_AMT` 152,00, `PIS_WHT_AMT` 13,00, `COFINS_WHT_AMT` 60,00; `CBS_WHT_AMT`/`IBS_WHT_AMT` 0 | | |
+| T02 | Campos novos gravados | SE16 `ZSD_BR_NFSE_DATA` do arquivo do T01 | Linha 3: `PIS_DUE_AMT` 33,00, `COFINS_DUE_AMT` 152,00, `PIS_WHT_AMT` 13,00, `COFINS_WHT_AMT` 60,00; `CBS_WHT_AMT`/`IBS_WHT_AMT` 0 | Comprovado indiretamente: os 4 valores chegaram à NF 226834 (T06) | ✅ |
 | T03 | Layout antigo rejeitado | Upload de uma planilha do modelo antigo | 001 "column J: expected PIS DEVIDO" | | |
 | T04 | Validação 007 com PIS/COFINS retido | Linha com retenções (IRRF + PIS + COFINS + CSLL + INSS) maiores que o valor do serviço | 007 com o total incluindo PIS/COFINS retido | | |
 | T05 | Validação 023 PIS/COFINS | Validate only sem o parâmetro `TAXTYP_PIS_WHT` | Aviso 023 "Tax type not configured for PIS (withheld)" | | |
-| T06 | Linhas de imposto PIS/COFINS | Execução real da linha 3; export `J_1BNFSTX` | PIS devido (IPSN) 33,00 e COFINS devido (ICON) 152,00 **sem** Withholding Tax; PIS retido (IPSQ) 13,00 e COFINS retido (ICOQ) 60,00 **com** Withholding Tax / Tax Incl. in Net Value = X; CSLL, IRRF com X / X | | |
-| T07 | Total da NF | Export `J_1BNFDOC` da NF do T06 | Total = 2.000,00 (comparar com OT12 se `SEND_CBS_IBS` ligado) | | |
+| T06 | Linhas de imposto PIS/COFINS | Execução real da linha 3; export `J_1BNFSTX` | PIS devido (IPSN) 33,00 e COFINS devido (ICON) 152,00 **sem** Withholding Tax; PIS retido (IPSQ) 13,00 e COFINS retido (ICOQ) 60,00 **com** Withholding Tax / Tax Incl. in Net Value = X; CSLL, IRRF com X / X | NF 226834: IPSN 1,65% 33,00 e ICON 7,6% 152,00 sem flag; IPSQ 0,65% 13,00, ICOQ 3% 60,00, ICSQ 20,00, IIRW 30,00 com X / X; ISSA 5% 100,00 com domicílio SP 3550308 e tipo de serviço 01902 – **mesmos tipos de imposto da NF do SD 226744** | ✅ |
+| T07 | Total da NF | Export `J_1BNFDOC` da NF do T06 | Total = 2.000,00 (comparar com OT12 se `SEND_CBS_IBS` ligado) | NF 226834: 2.000,00 (`SEND_CBS_IBS` desligado – sem linhas CBS/IBS) | ✅ |
 | T08 | Texto de cabeçalho sem `HDR_TEXT_ID` | Parâmetro vazio; J1B3N | Descrição (coluna AJ) nas mensagens e no texto de cabeçalho | | |
 | T09 | Texto de cabeçalho com `HDR_TEXT_ID` | Parâmetro preenchido; J1B3N | Descrição no texto de cabeçalho com o ID do parâmetro | | |
 | T10 | Arquivo de saída CSV | Opção 3 com NF autorizada do T06 | Colunas 56 / 57 = 33,00 / 152,00 | | |
@@ -181,3 +181,24 @@ Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor".
 Evidências: exports `J_1BNFDOC` / `J_1BNFLIN` / `J_1BNFSTX` e SE16 `ZSD_BR_NFSE_DATA` na pasta *IT Unit test Documentation* do SharePoint.
 
 **Observação do T01:** a linha 3 do arquivo novo tem o mesmo RPS (37379) de uma linha já criada com sucesso (arquivo 34, NF 226751) – a verificação de duplicidade (critério A, mensagem 017) funcionou. Para os testes T02, T06 e T07 com criação de NF, usar um RPS ainda não utilizado na coluna F (ou estornar a NF 226751 – NF cancelada não conta como duplicidade).
+
+### Teste de 01.12.2026 – NF 226834 (versão 0.8)
+
+Arquivos (SharePoint): `EXPORT_20261201_175613.xlsx` (cabeçalho), `EXPORT_20261201_175806.xlsx` (item), `EXPORT_20261201_175851.xlsx` (impostos), `EXPORT_20261201_175944.xlsx` (parceiro). NF criada às 17:54 por MARCONDESA, NF via BAPI = X, número 37435, **série 900**.
+
+| Ponto | NF do SD 226744 | NF 226834 |
+|---|---|---|
+| Total da NF | = serviço | **2.000,00** ✅ |
+| Parceiro | RE | **RE** ✅ |
+| Service NF/NF-e / Municipal / natureza da operação | X / X / Prestação de serviço tributado pelo ISSQN | **X / X / Prestação de serviço tributado pelo ISSQN** ✅ |
+| CFOP | 6933/AA | **5933/AA** ✅ |
+| Lei ISS / situação ISS | I01 / T | **I01 / T** ✅ (antes I02 / A) |
+| CBS/IBS do item | A01 / 000 / 000001 | **A01 / 000 / 000001** ✅ |
+| Linhas de imposto | ICON, ICOQ, ICSQ, IIRW, IPSN, IPSQ, ISSA | **ICON, ICOQ, ICSQ, IIRW, IPSN, IPSQ, ISSA** ✅ |
+| Flags das retenções (ICOQ, ICSQ, IIRW, IPSQ) | X / X | **X / X** ✅ |
+| ISS: domicílio fiscal / tipo de serviço | SP 3550308 | **SP 3550308 / 01902** ✅ |
+| Código NBS (item) | – | 01902 (código de serviço – fallback da `ZSD_BR_NBS_DETER`) |
+| Código de recolhimento | 5952 / 1708 | vazio ⚠️ (parâmetro `COLLCODE` não cadastrado?) |
+| Descrição do material | Auditorias PBA (PT) | 1XNK misc. extra costs ⚠️ (material 4083 sem texto em PT) |
+
+Pendentes do roteiro: T03, T04, T05, T08, T09, T10.
