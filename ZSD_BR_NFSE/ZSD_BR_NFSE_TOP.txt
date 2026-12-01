@@ -24,6 +24,8 @@
 * 06.11.2026  Alexandre Marcondes Silva                               *
 * v0.7 - GC_NF_LANGU, GC_SIMULATE, GC_P_NF_SERIES, GC_P_COLLCODE.     *
 * - GC_P_CBSIBS_TAXSIT, GC_P_CBSIBS_CST (issue #15).                  *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - GC_LAST_COLUMN = 56 (new spreadsheet layout, issue #16).     *
 *---------------------------------------------------------------------*
 
 TYPE-POOLS: icon.
@@ -69,7 +71,7 @@ CONSTANTS:
   gc_simulate     TYPE c LENGTH 1 VALUE 'X', " BAPI parameter SIMULATION (Validate only)
   gc_header_row   TYPE i        VALUE 2,     " Excel row holding the column names
   gc_first_row    TYPE i        VALUE 3,     " first Excel row holding data
-  gc_last_column  TYPE i        VALUE 54,    " A .. BB
+  gc_last_column  TYPE i        VALUE 56,    " A .. BD (layout 12/2026, issue #16)
   gc_rps_max_len  TYPE i        VALUE 6,     " J_1BNFDOC-NFNUM length
   gc_docsta_auth  TYPE char1    VALUE '1',   " J_1BNFE_ACTIVE-DOCSTA: authorized
   gc_yes          TYPE char1    VALUE 'Y',   " domain ZSD_BR_NFSE_YES_NO

@@ -25,12 +25,15 @@ Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7e
 |---|---|---|---|
 | 1 | Linhas PIS/COFINS com tipo de imposto trocado: COFINS devido usava `TAXTYP_PIS_WHT`, PIS retido usava `TAXTYP_COF`; as linhas **devidas** marcadas como retidas | Cada valor com o seu parâmetro (`TAXTYP_PIS`, `TAXTYP_COF`, `TAXTYP_PIS_WHT`, `TAXTYP_COF_WHT`); só as retidas com `WITHHOLD`/`TAXINNET` | `ZSD_BR_NFSE_F01` (`BUILD_BAPI_TAXES`) |
 | 2 | Com `HDR_TEXT_ID` preenchido, nenhum texto da descrição era enviado (o `ELSE` foi comentado no SAP) | `HDR_TEXT_ID` vazio: comportamento do SAP (mensagens com `MANUAL = X` + texto de cabeçalho sem ID); preenchido: texto de cabeçalho com o ID | `ZSD_BR_NFSE_F01` (`BUILD_BAPI_TEXTS`) |
+| 3 / #16 | **Upload rejeitado com o layout novo da planilha** (001 "column J: expected CBS Devido", arquivos 132/133 de 01.12.2026) | `BUILD_LAYOUT` com as 56 colunas do modelo "Emissão NFS novo formato (003).xlsm" (A–BD): PIS/COFINS devido (J, K) e retido (P, Q) lidos; CBS/IBS retido saíram da planilha; demais colunas deslocadas. `GC_LAST_COLUMN` = 56. PIS/COFINS retido nas validações 007 e 014 (grupo 03) e verificação de tipo de imposto 023 para os 4 novos | `ZSD_BR_NFSE_F01`, `ZSD_BR_NFSE_TOP` |
+| 4 / P15 | Arquivo de saída: PIS/COFINS (colunas 56/57) fixos em 0,00 | Valores de PIS/COFINS **devido** da planilha (o modelo da PMSP traz 33,00 / 152,00 para R$ 2.000,00 – iguais às colunas J/K) | `ZSD_BR_NFSE_F03` |
+| 5 | Propostas de parâmetro | `TAXTYP_PIS` IPSN, `TAXTYP_COF` ICON, `TAXTYP_PIS_WHT` IPSQ, `TAXTYP_COF_WHT` ICOQ, `COLLCODE` IPSQ/ICOQ 5952 (como a NF do SD 226744 – confirmar) | `ZSD_BR_NFSE_PARM_LOAD` |
 
 ### Open topics (revisão de 01.12.2026)
 
 | # | Tema | Situação |
 |---|---|---|
-| #16 | **Layout novo da planilha** – upload rejeitado com 001 "column J: expected CBS Devido"; colunas PIS/COFINS (`PIS_DUE_AMT`, `COFINS_DUE_AMT`, `PIS_WHT_AMT`, `COFINS_WHT_AMT`) não estão no `BUILD_LAYOUT`, então nunca são lidas | Aguarda o novo modelo da planilha |
+| #16 | Layout novo da planilha | ✅ corrigido nesta versão (item 3) – testar o upload |
 | OT12 | Total da NF 2.040,00 com `SEND_CBS_IBS` ligado (CBS/IBS devidos somados) – NF 226771 | Fiscal: CBS/IBS como linhas de imposto ou só classificação (NF do SD)? Entram no total? |
 | OT13 | Valores fixos no código que ignoram parâmetros: `TAXLW3` = I01 (ISS > 0) / I02; tipo de ISS ISSA/ISSB/ISSE/ISSF. As validações 023/025 continuam verificando `TAXTYP_ISS` e `TAXLW3` nos parâmetros | Decidir: manter fixo (e tirar das validações) ou voltar aos parâmetros |
 | OT14 | Domicílio fiscal do ISS (`TAX_LOC`) = `SP` + município da prestação: para serviço dentro de SP (coluna V vazia) fica só `SP` (NF do SD: `SP 3550308`) | Usar o município do local de negócio quando a coluna V estiver vazia? |

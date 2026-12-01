@@ -24,6 +24,9 @@
 * Change history                                                      *
 * 09.10.2026  Renato Santos                                           *
 * Initial version.                                                    *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - Columns 56 / 57 (PIS / COFINS) from the PIS/COFINS due       *
+*   columns of the new spreadsheet layout (open point P15).           *
 *---------------------------------------------------------------------*
 
 *&---------------------------------------------------------------------*
@@ -511,8 +514,12 @@ FORM build_csv_fields USING    us_alv    TYPE gty_alv
 * 50 - 69: ISS to pay, intermediary, federal taxes, site, place
   ct_fields[ 50 ] = lv_iss.                                  " ISS to pay = ISS due
   ct_fields[ 51 ] = '3'.
-  ct_fields[ 56 ] = '0,00'.                                  " PIS  - open point P15
-  ct_fields[ 57 ] = '0,00'.                                  " COFINS - open point P15
+* PIS / COFINS due of the spreadsheet (layout 12/2026) - P15: the city
+* portal file shows the due amounts (sample NF 2.000,00: 33,00 / 152,00)
+  PERFORM format_amount USING us_alv-pis_due_amt CHANGING lv_text.
+  ct_fields[ 56 ] = lv_text.
+  PERFORM format_amount USING us_alv-cofins_due_amt CHANGING lv_text.
+  ct_fields[ 57 ] = lv_text.
   PERFORM format_amount USING us_alv-inss_amt CHANGING lv_text.
   ct_fields[ 58 ] = lv_text.
   PERFORM format_amount USING us_alv-irrf_wht_amt CHANGING lv_text.
