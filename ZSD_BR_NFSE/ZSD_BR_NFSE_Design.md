@@ -278,51 +278,55 @@ Mesmos blocos do usuário – opções 1, 2 e 3 (com `P_DOCDAT` editável) – +
 | G | Pedido de Compra | PO_NUMBER | `BSTKD` | CHAR 35 |
 | H | Data de prestação de serviço | SERVICE_DATE | `ZSD_BR_NFSE_SERVICE_DATE` | DATS |
 | I | Valor dos Serviços | SERVICE_AMOUNT | `ZSD_BR_NFSE_SERVICE_AMOUNT` | CURR 15,2 |
-| J | CBS Devido | CBS_DUE_AMT | `ZSD_BR_NFSE_CBS_DUE_AMT` | CURR 15,2 |
-| K | IBS Devido | IBS_DUE_AMT | `ZSD_BR_NFSE_IBS_DUE_AMT` | CURR 15,2 |
-| L | INSS | INSS_AMT | `ZSD_BR_NFSE_INSS_AMT` | CURR 15,2 |
-| M | IRRF RETIDO | IRRF_WHT_AMT | `ZSD_BR_NFSE_IRRF_WHT_AMT` | CURR 15,2 |
-| N | CSLL RETIDO | CSLL_WHT_AMT | `ZSD_BR_NFSE_CSLL_WHT_AMT` | CURR 15,2 |
-| O | CBS RETIDO | CBS_WHT_AMT | `ZSD_BR_NFSE_CBS_WHT_AMT` | CURR 15,2 |
-| P | IBS RETIDO | IBS_WHT_AMT | `ZSD_BR_NFSE_IBS_WHT_AMT` | CURR 15,2 |
-| Q | ISS RETIDO/DEVIDO | ISS_AMT | `ZSD_BR_NFSE_ISS_AMT` | CURR 15,2 |
-| R | Alíquota | ISS_RATE | `ZSD_BR_NFSE_ISS_RATE` | DEC 7,4 |
-| S | ISS Retido | ISS_WHT_FLAG | `ZSD_BR_NFSE_ISS_WHT_FLAG` | CHAR 1 (Y/N) |
-| T | Prestação de Serviço fora de São Paulo | OUTSIDE_SP_FLAG | `ZSD_BR_NFSE_OUTSIDE_SP_FLAG` | CHAR 1 (Y/N) |
-| U | Código do Serviço Prestado na Nota Fiscal | SERVICE_CODE | `ZSD_BR_NFSE_SERVICE_CODE` | CHAR 10 |
-| V | Município da Prestação do Serviço | SERV_CITY_CODE | `ZSD_BR_NFSE_SERV_CITY_CODE` | NUMC 7 (IBGE) |
-| W | UF | SERVICE_REGION | `ZSD_BR_NFSE_SERVICE_REGION` | CHAR 3 |
-| X | CPF/CNPJ do Tomador | TAKER_TAX_ID | `ZSD_BR_NFSE_TAKER_TAX_ID` | CHAR 18 |
-| Y | Inscrição Municipal do Tomador | TAKER_MUN_REG | `ZSD_BR_NFSE_TAKER_MUN_REG` | CHAR 20 |
-| Z | Razão Social do Tomador | TAKER_NAME | `ZSD_BR_NFSE_TAKER_NAME` | CHAR 120 |
-| AA | Tipo do Endereço do Tomador | TAKER_STR_TYPE | `ZSD_BR_NFSE_TAKER_STR_TYPE` | CHAR 10 |
-| AB | Endereço do Tomador | TAKER_STREET | `ZSD_BR_NFSE_TAKER_STREET` | CHAR 60 |
-| AC | Número do Endereço do Tomador | TAKER_HOUSE_NUM | `ZSD_BR_NFSE_TAKER_HOUSE_NUM` | CHAR 10 (aceita "S/N") |
-| AD | Bairro do Tomador | TAKER_DISTRICT | `ZSD_BR_NFSE_TAKER_DISTRICT` | CHAR 40 |
-| AE | Cidade do Tomador | TAKER_CITY | `ZSD_BR_NFSE_TAKER_CITY` | CHAR 40 |
-| AF | UF do Tomador | TAKER_REGION | `ZSD_BR_NFSE_TAKER_REGION` | CHAR 3 |
-| AG | CEP do Tomador | TAKER_POST_CODE | `ZSD_BR_NFSE_TAKER_POST_CODE` | CHAR 10 |
-| AH | Discriminação dos Serviços | SERVICE_DESCR | `ZSD_BR_NFSE_SERVICE_DESCR` | STRING (até 2000) |
-| AI | CPF/CNPJ/NIF/S NIF | RCP_TAX_ID | `ZSD_BR_NFSE_RCP_TAX_ID` | CHAR 40 |
-| AJ | Nome | RCP_NAME | `ZSD_BR_NFSE_RCP_NAME` | CHAR 120 |
-| AK | Email | RCP_EMAIL | `AD_SMTPADR` | CHAR 241 |
-| AL | Endereço | RCP_ADDRESS | `ZSD_BR_NFSE_RCP_ADDRESS` | CHAR 100 |
-| AM | Nacional/Exterior | RCP_NAT_FOREIGN | `ZSD_BR_NFSE_RCP_NAT_FOREIGN` | CHAR 1 |
-| AN | Logradouro | RCP_STREET | `ZSD_BR_NFSE_RCP_STREET` | CHAR 60 |
-| AO | Número | RCP_HOUSE_NUM | `ZSD_BR_NFSE_RCP_HOUSE_NUM` | CHAR 10 |
-| AP | Complemento | RCP_ADDR_COMPL | `ZSD_BR_NFSE_RCP_ADDR_COMPL` | CHAR 60 |
-| AQ | Bairro | RCP_DISTRICT | `ZSD_BR_NFSE_RCP_DISTRICT` | CHAR 40 |
-| AR | CIB/CNO | SITE_CIB_CNO | `ZSD_BR_NFSE_SITE_CIB_CNO` | CHAR 20 |
-| AS | Nacional | SITE_NATIONAL | `ZSD_BR_NFSE_SITE_NATIONAL` | CHAR 1 ⏳ significado |
-| AT | CEP | SITE_POSTAL_CODE | `ZSD_BR_NFSE_SITE_POST_CODE` | CHAR 10 |
-| AU | Logradouro | SITE_STREET | `ZSD_BR_NFSE_SITE_STREET` | CHAR 60 |
-| AV | Número | SITE_HOUSE_NUM | `ZSD_BR_NFSE_SITE_HOUSE_NUM` | CHAR 10 |
-| AW | Complemento | SITE_ADDR_COMPL | `ZSD_BR_NFSE_SITE_ADDR_COMPL` | CHAR 60 |
-| AX | Bairro | SITE_DISTRICT | `ZSD_BR_NFSE_SITE_DISTRICT` | CHAR 40 |
-| AY | Código de Classificação Tributária Principal | TAX_CLASS_MAIN | `ZSD_BR_NFSE_TAX_CLASS_MAIN` | CHAR 6 (cClassTrib) |
-| AZ | Código do Indicador de Operação | OPER_IND_CODE | `ZSD_BR_NFSE_OPER_IND_CODE` | CHAR 6 (cIndOp) |
-| BA | Código NBS | NBS_CODE | `ZSD_BR_NFSE_NBS_CODE` | CHAR 9 |
-| BB | Código de Classificação Tributária Regular | TAX_CLASS_REG | `ZSD_BR_NFSE_TAX_CLASS_REG` | CHAR 6 |
+| J | PIS DEVIDO | PIS_DUE_AMT | (criado no SAP – elemento a confirmar) | CURR 15,2 – v0.8 |
+| K | COFINS DEVIDO | COFINS_DUE_AMT | (criado no SAP – elemento a confirmar) | CURR 15,2 – v0.8 |
+| L | CBS Devido | CBS_DUE_AMT | `ZSD_BR_NFSE_CBS_DUE_AMT` | CURR 15,2 |
+| M | IBS Devido | IBS_DUE_AMT | `ZSD_BR_NFSE_IBS_DUE_AMT` | CURR 15,2 |
+| N | INSS | INSS_AMT | `ZSD_BR_NFSE_INSS_AMT` | CURR 15,2 |
+| O | IRRF RETIDO | IRRF_WHT_AMT | `ZSD_BR_NFSE_IRRF_WHT_AMT` | CURR 15,2 |
+| P | PIS RETIDO | PIS_WHT_AMT | (criado no SAP – elemento a confirmar) | CURR 15,2 – v0.8 |
+| Q | COFINS RETIDO | COFINS_WHT_AMT | (criado no SAP – elemento a confirmar) | CURR 15,2 – v0.8 |
+| R | CSLL RETIDO | CSLL_WHT_AMT | `ZSD_BR_NFSE_CSLL_WHT_AMT` | CURR 15,2 |
+| S | ISS RETIDO/DEVIDO | ISS_AMT | `ZSD_BR_NFSE_ISS_AMT` | CURR 15,2 |
+| T | Alíquota | ISS_RATE | `ZSD_BR_NFSE_ISS_RATE` | DEC 7,4 |
+| U | ISS Retido | ISS_WHT_FLAG | `ZSD_BR_NFSE_ISS_WHT_FLAG` | CHAR 1 (Y/N) |
+| V | Prestação de Serviço fora de São Paulo | OUTSIDE_SP_FLAG | `ZSD_BR_NFSE_OUTSIDE_SP_FLAG` | CHAR 1 (Y/N) |
+| W | Código do Serviço Prestado na Nota Fiscal | SERVICE_CODE | `ZSD_BR_NFSE_SERVICE_CODE` | CHAR 10 |
+| X | Município da Prestação do Serviço | SERV_CITY_CODE | `ZSD_BR_NFSE_SERV_CITY_CODE` | NUMC 7 (IBGE) |
+| Y | UF | SERVICE_REGION | `ZSD_BR_NFSE_SERVICE_REGION` | CHAR 3 |
+| Z | CPF/CNPJ do Tomador | TAKER_TAX_ID | `ZSD_BR_NFSE_TAKER_TAX_ID` | CHAR 18 |
+| AA | Inscrição Municipal do Tomador | TAKER_MUN_REG | `ZSD_BR_NFSE_TAKER_MUN_REG` | CHAR 20 |
+| AB | Razão Social do Tomador | TAKER_NAME | `ZSD_BR_NFSE_TAKER_NAME` | CHAR 120 |
+| AC | Tipo do Endereço do Tomador | TAKER_STR_TYPE | `ZSD_BR_NFSE_TAKER_STR_TYPE` | CHAR 10 |
+| AD | Endereço do Tomador | TAKER_STREET | `ZSD_BR_NFSE_TAKER_STREET` | CHAR 60 |
+| AE | Número do Endereço do Tomador | TAKER_HOUSE_NUM | `ZSD_BR_NFSE_TAKER_HOUSE_NUM` | CHAR 10 (aceita "S/N") |
+| AF | Bairro do Tomador | TAKER_DISTRICT | `ZSD_BR_NFSE_TAKER_DISTRICT` | CHAR 40 |
+| AG | Cidade do Tomador | TAKER_CITY | `ZSD_BR_NFSE_TAKER_CITY` | CHAR 40 |
+| AH | UF do Tomador | TAKER_REGION | `ZSD_BR_NFSE_TAKER_REGION` | CHAR 3 |
+| AI | CEP do Tomador | TAKER_POST_CODE | `ZSD_BR_NFSE_TAKER_POST_CODE` | CHAR 10 |
+| AJ | Discriminação dos Serviços | SERVICE_DESCR | `ZSD_BR_NFSE_SERVICE_DESCR` | STRING (até 2000) |
+| AK | CPF/CNPJ/NIF/S NIF | RCP_TAX_ID | `ZSD_BR_NFSE_RCP_TAX_ID` | CHAR 40 |
+| AL | Nome | RCP_NAME | `ZSD_BR_NFSE_RCP_NAME` | CHAR 120 |
+| AM | Email | RCP_EMAIL | `AD_SMTPADR` | CHAR 241 |
+| AN | Endereço | RCP_ADDRESS | `ZSD_BR_NFSE_RCP_ADDRESS` | CHAR 100 |
+| AO | Nacional/Exterior | RCP_NAT_FOREIGN | `ZSD_BR_NFSE_RCP_NAT_FOREIGN` | CHAR 1 |
+| AP | Logradouro | RCP_STREET | `ZSD_BR_NFSE_RCP_STREET` | CHAR 60 |
+| AQ | Número | RCP_HOUSE_NUM | `ZSD_BR_NFSE_RCP_HOUSE_NUM` | CHAR 10 |
+| AR | Complemento | RCP_ADDR_COMPL | `ZSD_BR_NFSE_RCP_ADDR_COMPL` | CHAR 60 |
+| AS | Bairro | RCP_DISTRICT | `ZSD_BR_NFSE_RCP_DISTRICT` | CHAR 40 |
+| AT | CIB/CNO | SITE_CIB_CNO | `ZSD_BR_NFSE_SITE_CIB_CNO` | CHAR 20 |
+| AU | Nacional | SITE_NATIONAL | `ZSD_BR_NFSE_SITE_NATIONAL` | CHAR 1 ⏳ significado |
+| AV | CEP | SITE_POSTAL_CODE | `ZSD_BR_NFSE_SITE_POST_CODE` | CHAR 10 |
+| AW | Logradouro | SITE_STREET | `ZSD_BR_NFSE_SITE_STREET` | CHAR 60 |
+| AX | Número | SITE_HOUSE_NUM | `ZSD_BR_NFSE_SITE_HOUSE_NUM` | CHAR 10 |
+| AY | Complemento | SITE_ADDR_COMPL | `ZSD_BR_NFSE_SITE_ADDR_COMPL` | CHAR 60 |
+| AZ | Bairro | SITE_DISTRICT | `ZSD_BR_NFSE_SITE_DISTRICT` | CHAR 40 |
+| BA | Código de Classificação Tributária Principal | TAX_CLASS_MAIN | `ZSD_BR_NFSE_TAX_CLASS_MAIN` | CHAR 6 (cClassTrib) |
+| BB | Código do Indicador de Operação | OPER_IND_CODE | `ZSD_BR_NFSE_OPER_IND_CODE` | CHAR 6 (cIndOp) |
+| BC | Código NBS | NBS_CODE | `ZSD_BR_NFSE_NBS_CODE` | CHAR 9 |
+| BD | Código de Classificação Tributária Regular | TAX_CLASS_REG | `ZSD_BR_NFSE_TAX_CLASS_REG` | CHAR 6 |
+
+**v0.8 – layout 12/2026 (issue #16):** 56 colunas (A–BD). Novas: PIS/COFINS devido (J, K) e retido (P, Q). Removidas da planilha: CBS RETIDO e IBS RETIDO – os campos `CBS_WHT_AMT` / `IBS_WHT_AMT` continuam na tabela, sempre zero.
 
 Prefixos: `TAKER_` = Tomador · `RCP_` = Destinatário · `SITE_` = Imóvel/Obra · `TAX_` = Tributário.
 
@@ -422,7 +426,7 @@ Configurações técnicas: classe de entrega **A** (aplicação – dados mestre
 | MATORG | 0 | Sim | Origem do material |
 | NF_SERIES | 1 | Não | v0.7 – série da NF; vazio = série do tipo de NF (`J_1BAA`) |
 | CBSIBS_TAXSIT / CBSIBS_CST | A01 / 000 | Não | v0.7 – situação tributária e código CBS/IBS do item (`OBJ_ITEM_ADD`) – issue #15, confirmar com o fiscal |
-| HDR_TEXT_ID | (ID de texto do cabeçalho da NF) | Não | ⏳ v0.5 – ID do texto de cabeçalho exibido na J1B3N para a discriminação dos serviços. Vazio = texto vai para `OBJ_HEADER_MSG` |
+| HDR_TEXT_ID | (vazio) | Não | v0.8 – **deixar vazio** (decisão de 01.12.2026): a descrição vai para as mensagens de cabeçalho e para o texto Complementar (C-0001) da J1B3N. Preenchido = texto de cabeçalho com esse ID (não usado) |
 | WERKS | (centro) | Não | Vazio → derivado do local de negócio (`J_1BT001WV`) |
 | TAXGRP_REQ_01 | X | Não | Grupo 01 obrigatório (msg 014) |
 | TAXGRP_REQ_02 | (vazio) | Não | Grupo 02 opcional |

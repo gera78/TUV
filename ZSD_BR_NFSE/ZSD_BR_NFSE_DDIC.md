@@ -54,12 +54,16 @@ Rótulos em inglês (curto / médio / longo). Os não listados usam elemento sta
 | ZSD_BR_NFSE_RPS_NUMBER | CHAR 15 | RPS Number |
 | ZSD_BR_NFSE_SERVICE_DATE | DATS | Service Date |
 | ZSD_BR_NFSE_SERVICE_AMOUNT | ZSD_BR_NFSE_AMOUNT | Service Amount |
+| ZSD_BR_NFSE_PIS_DUE_AMT | ZSD_BR_NFSE_AMOUNT | PIS Due (v0.8) |
+| ZSD_BR_NFSE_COFINS_DUE_AMT | ZSD_BR_NFSE_AMOUNT | COFINS Due (v0.8) |
 | ZSD_BR_NFSE_CBS_DUE_AMT | ZSD_BR_NFSE_AMOUNT | CBS Due |
 | ZSD_BR_NFSE_IBS_DUE_AMT | ZSD_BR_NFSE_AMOUNT | IBS Due |
 | ZSD_BR_NFSE_INSS_AMT | ZSD_BR_NFSE_AMOUNT | INSS |
 | ZSD_BR_NFSE_IRRF_WHT_AMT | ZSD_BR_NFSE_AMOUNT | IRRF Withheld |
 | ZSD_BR_NFSE_CSLL_WHT_AMT | ZSD_BR_NFSE_AMOUNT | CSLL Withheld |
-| ZSD_BR_NFSE_CBS_WHT_AMT | ZSD_BR_NFSE_AMOUNT | CBS Withheld |
+| ZSD_BR_NFSE_PIS_WHT_AMT | ZSD_BR_NFSE_AMOUNT | PIS Withheld (v0.8) |
+| ZSD_BR_NFSE_COFINS_WHT_AMT | ZSD_BR_NFSE_AMOUNT | COFINS Withheld (v0.8) |
+| ZSD_BR_NFSE_CBS_WHT_AMT | ZSD_BR_NFSE_AMOUNT | CBS Withheld (sem coluna na planilha desde a v0.8) |
 | ZSD_BR_NFSE_IBS_WHT_AMT | ZSD_BR_NFSE_AMOUNT | IBS Withheld |
 | ZSD_BR_NFSE_ISS_AMT | ZSD_BR_NFSE_AMOUNT | ISS Amount |
 | ZSD_BR_NFSE_ISS_RATE | ZSD_BR_NFSE_RATE | ISS Rate |
@@ -140,6 +144,8 @@ Chave MANDT + FILE_ID + LINE_ID. Nomes de campo com no máximo 16 caracteres (li
 
 Índices secundários: Z01 RPS_NUMBER, STATUS · Z02 KUNNR, SERVICE_DATE · Z03 DOCNUM.
 
+v0.8 (layout 12/2026): campos novos `PIS_DUE_AMT`, `COFINS_DUE_AMT`, `PIS_WHT_AMT`, `COFINS_WHT_AMT` (CURR 15,2, referência `WAERS`). **Já criados no SAP** – conferir na SE11 se os elementos de dados têm os nomes acima; o gerador não altera a tabela existente.
+
 ### 3.3 ZSD_BR_NFSE_LOG (classe A)
 
 | Campo | Chave | Elemento de dados |
@@ -156,7 +162,7 @@ Chave MANDT + FILE_ID + LINE_ID. Nomes de campo com no máximo 16 caracteres (li
 | LOG_DATE | | DATUM |
 | LOG_TIME | | UZEIT |
 
-### 3.4 ZSD_BR_NFSE_PARM (classe C, log de alterações ativo)
+### 3.4 ZSD_BR_NFSE_PARM (classe A desde a v0.5, log de alterações ativo)
 
 | Campo | Chave | Elemento de dados |
 |---|---|---|

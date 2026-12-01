@@ -45,6 +45,8 @@
 * v0.7 - Proposals: TAXLW3 N = I01, TAXTYP_ISS N = ISSA, NF_SERIES,   *
 *   COLLCODE for ICSQ / IIRW.                                         *
 * - CBSIBS_TAXSIT = A01, CBSIBS_CST = 000, CCLASSTRIB = 000001.       *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - Proposals TAXTYP_PIS/COF(_WHT) and COLLCODE IPSQ/ICOQ.       *
 *---------------------------------------------------------------------*
 REPORT zsd_br_nfse_parm_load.
 
@@ -184,6 +186,8 @@ FORM build_proposals.
   PERFORM add USING 'NF_SERIES'           '' gc_wildcard '1'     abap_true  'NF series (empty = series of NF type) - confirm'.
   PERFORM add USING 'COLLCODE'            '' 'ICSQ'      '5952'  abap_true  'Collection code CSLL withheld (as SD NF) - confirm'.
   PERFORM add USING 'COLLCODE'            '' 'IIRW'      '1708'  abap_true  'Collection code IRRF withheld (as SD NF) - confirm'.
+  PERFORM add USING 'COLLCODE'            '' 'IPSQ'      '5952'  abap_true  'Collection code PIS withheld (as SD NF) - confirm'.
+  PERFORM add USING 'COLLCODE'            '' 'ICOQ'      '5952'  abap_true  'Collection code COFINS withheld (as SD NF) - confirm'.
 
 *--- 8.2 NF Writer item parameters - tax consultant
   PERFORM add USING 'ITMTYP'         '' gc_wildcard '' abap_true 'NF item type'.
@@ -195,6 +199,10 @@ FORM build_proposals.
   PERFORM add USING 'TAXTYP_CBS'     '' gc_wildcard '' abap_true 'CBS tax type (group 01)'.
   PERFORM add USING 'TAXTYP_IBS'     '' gc_wildcard '' abap_true 'IBS tax type (group 01)'.
   PERFORM add USING 'TAXTYP_INSS'    '' gc_wildcard '' abap_true 'INSS withheld tax type (group 02)'.
+  PERFORM add USING 'TAXTYP_PIS'     '' gc_wildcard 'IPSN' abap_true 'PIS due tax type (as SD NF 226744) - confirm'.
+  PERFORM add USING 'TAXTYP_COF'     '' gc_wildcard 'ICON' abap_true 'COFINS due tax type (as SD NF 226744) - confirm'.
+  PERFORM add USING 'TAXTYP_PIS_WHT' '' gc_wildcard 'IPSQ' abap_true 'PIS withheld tax type (as SD NF 226744) - confirm'.
+  PERFORM add USING 'TAXTYP_COF_WHT' '' gc_wildcard 'ICOQ' abap_true 'COFINS withheld tax type (as SD NF 226744) - confirm'.
   PERFORM add USING 'TAXTYP_IRRF'    '' gc_wildcard '' abap_true 'IRRF withheld tax type (group 03)'.
   PERFORM add USING 'TAXTYP_CSLL'    '' gc_wildcard '' abap_true 'CSLL withheld tax type (group 03)'.
   PERFORM add USING 'TAXTYP_CBS_WHT' '' gc_wildcard '' abap_true 'CBS withheld tax type (group 03)'.

@@ -53,6 +53,14 @@
 * - CBS/IBS tax situation, code and classification in OBJ_ITEM_ADD    *
 *   (BAPI_J_1BNFLIN_ADD); parameters CBSIBS_TAXSIT / CBSIBS_CST.      *
 *   CCLASSTRIBREG from column BB (regular taxation).                  *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - PIS/COFINS tax lines: correct tax type per amount, due       *
+*   lines not withheld. Header text sent with HDR_TEXT_ID when the    *
+*   parameter is filled.                                              *
+* - New spreadsheet layout (56 columns, A-BD, issue #16): PIS/COFINS  *
+*   due (J, K) and withheld (P, Q) read; CBS/IBS withheld columns     *
+*   removed. PIS/COFINS withheld in checks 007 / 014 (group 03) and   *
+*   tax type check 023.                                               *
 *---------------------------------------------------------------------*
 
 *&---------------------------------------------------------------------*
@@ -341,60 +349,62 @@ FORM build_layout.
 
   CLEAR gt_layout.
   gt_layout = VALUE #(
-    ( column = 'A'  header = 'ULTIMA RPS UTILIZADA'                          field = '' )
-    ( column = 'B'  header = 'Codigo SAP'                                    field = 'KUNNR' )
-    ( column = 'C'  header = 'CR'                                            field = 'CR_CODE' )
-    ( column = 'D'  header = 'Cliente'                                       field = 'CUST_SHORT_NAME' )
-    ( column = 'E'  header = 'Cidade'                                        field = 'CITY' )
-    ( column = 'F'  header = 'RPS'                                           field = 'RPS_NUMBER' )
-    ( column = 'G'  header = 'Pedido de Compra'                              field = 'PO_NUMBER' )
-    ( column = 'H'  header = 'Data de prestação de serviço'                  field = 'SERVICE_DATE' )
-    ( column = 'I'  header = 'Valor dos Serviços'                            field = 'SERVICE_AMOUNT' )
-    ( column = 'J'  header = 'CBS Devido'                                    field = 'CBS_DUE_AMT' )
-    ( column = 'K'  header = 'IBS Devido'                                    field = 'IBS_DUE_AMT' )
-    ( column = 'L'  header = 'INSS'                                          field = 'INSS_AMT' )
-    ( column = 'M'  header = 'IRRF RETIDO'                                   field = 'IRRF_WHT_AMT' )
-    ( column = 'N'  header = 'CSLL RETIDO'                                   field = 'CSLL_WHT_AMT' )
-    ( column = 'O'  header = 'CBS RETIDO'                                    field = 'CBS_WHT_AMT' )
-    ( column = 'P'  header = 'IBS RETIDO'                                    field = 'IBS_WHT_AMT' )
-    ( column = 'Q'  header = 'ISS RETIDO/DEVIDO'                             field = 'ISS_AMT' )
-    ( column = 'R'  header = 'Alíquota'                                      field = 'ISS_RATE' )
-    ( column = 'S'  header = 'ISS Retido'                                    field = 'ISS_WHT_FLAG' )
-    ( column = 'T'  header = 'Prestação de Serviço fora de São Paulo'        field = 'OUTSIDE_SP_FLAG' )
-    ( column = 'U'  header = 'Código do Serviço Prestado na Nota Fiscal'     field = 'SERVICE_CODE' )
-    ( column = 'V'  header = 'Município da Prestação do Serviço'             field = 'SERV_CITY_CODE' )
-    ( column = 'W'  header = 'UF'                                            field = 'SERVICE_REGION' )
-    ( column = 'X'  header = 'CPF/CNPJ do Tomador'                           field = 'TAKER_TAX_ID' )
-    ( column = 'Y'  header = 'Inscrição Municipal do Tomador'                field = 'TAKER_MUN_REG' )
-    ( column = 'Z'  header = 'Razão Social do Tomador'                       field = 'TAKER_NAME' )
-    ( column = 'AA' header = 'Tipo do Endereço do Tomador'                   field = 'TAKER_STR_TYPE' )
-    ( column = 'AB' header = 'Endereço do Tomador'                           field = 'TAKER_STREET' )
-    ( column = 'AC' header = 'Número do Endereço do Tomador'                 field = 'TAKER_HOUSE_NUM' )
-    ( column = 'AD' header = 'Bairro do Tomador'                             field = 'TAKER_DISTRICT' )
-    ( column = 'AE' header = 'Cidade do Tomador'                             field = 'TAKER_CITY' )
-    ( column = 'AF' header = 'UF do Tomador'                                 field = 'TAKER_REGION' )
-    ( column = 'AG' header = 'CEP do Tomador'                                field = 'TAKER_POST_CODE' )
-    ( column = 'AH' header = 'Discriminação dos Serviços'                    field = 'SERVICE_DESCR' )
-    ( column = 'AI' header = 'CPF/CNPJ/NIF/S NIF'                            field = 'RCP_TAX_ID' )
-    ( column = 'AJ' header = 'Nome'                                          field = 'RCP_NAME' )
-    ( column = 'AK' header = 'Email'                                         field = 'RCP_EMAIL' )
-    ( column = 'AL' header = 'Endereço'                                      field = 'RCP_ADDRESS' )
-    ( column = 'AM' header = 'Nacional/Exterior'                             field = 'RCP_NAT_FOREIGN' )
-    ( column = 'AN' header = 'Logradouro'                                    field = 'RCP_STREET' )
-    ( column = 'AO' header = 'Número'                                        field = 'RCP_HOUSE_NUM' )
-    ( column = 'AP' header = 'Complemento'                                   field = 'RCP_ADDR_COMPL' )
-    ( column = 'AQ' header = 'Bairro'                                        field = 'RCP_DISTRICT' )
-    ( column = 'AR' header = 'CIB/CNO'                                       field = 'SITE_CIB_CNO' )
-    ( column = 'AS' header = 'Nacional'                                      field = 'SITE_NATIONAL' )
-    ( column = 'AT' header = 'CEP'                                           field = 'SITE_POSTAL_CODE' )
-    ( column = 'AU' header = 'Logradouro'                                    field = 'SITE_STREET' )
-    ( column = 'AV' header = 'Número'                                        field = 'SITE_HOUSE_NUM' )
-    ( column = 'AW' header = 'Complemento'                                   field = 'SITE_ADDR_COMPL' )
-    ( column = 'AX' header = 'Bairro'                                        field = 'SITE_DISTRICT' )
-    ( column = 'AY' header = 'Código de Classificação Tributária Principal'  field = 'TAX_CLASS_MAIN' )
-    ( column = 'AZ' header = 'Código do Indicador de Operação'               field = 'OPER_IND_CODE' )
-    ( column = 'BA' header = 'Código NBS'                                    field = 'NBS_CODE' )
-    ( column = 'BB' header = 'Código de Classificação Tributária Regular'    field = 'TAX_CLASS_REG' ) ).
+    ( column = 'A'  header = 'ULTIMA RPS UTILIZADA'                              field = '' )
+    ( column = 'B'  header = 'Codigo SAP'                                        field = 'KUNNR' )
+    ( column = 'C'  header = 'CR'                                                field = 'CR_CODE' )
+    ( column = 'D'  header = 'Cliente'                                           field = 'CUST_SHORT_NAME' )
+    ( column = 'E'  header = 'Cidade'                                            field = 'CITY' )
+    ( column = 'F'  header = 'RPS'                                               field = 'RPS_NUMBER' )
+    ( column = 'G'  header = 'Pedido de Compra'                                  field = 'PO_NUMBER' )
+    ( column = 'H'  header = 'Data de prestação de serviço'                      field = 'SERVICE_DATE' )
+    ( column = 'I'  header = 'Valor dos Serviços'                                field = 'SERVICE_AMOUNT' )
+    ( column = 'J'  header = 'PIS DEVIDO'                                        field = 'PIS_DUE_AMT' )
+    ( column = 'K'  header = 'COFINS DEVIDO'                                     field = 'COFINS_DUE_AMT' )
+    ( column = 'L'  header = 'CBS Devido'                                        field = 'CBS_DUE_AMT' )
+    ( column = 'M'  header = 'IBS Devido'                                        field = 'IBS_DUE_AMT' )
+    ( column = 'N'  header = 'INSS'                                              field = 'INSS_AMT' )
+    ( column = 'O'  header = 'IRRF RETIDO'                                       field = 'IRRF_WHT_AMT' )
+    ( column = 'P'  header = 'PIS RETIDO'                                        field = 'PIS_WHT_AMT' )
+    ( column = 'Q'  header = 'COFINS RETIDO'                                     field = 'COFINS_WHT_AMT' )
+    ( column = 'R'  header = 'CSLL RETIDO'                                       field = 'CSLL_WHT_AMT' )
+    ( column = 'S'  header = 'ISS RETIDO/DEVIDO'                                 field = 'ISS_AMT' )
+    ( column = 'T'  header = 'Alíquota'                                          field = 'ISS_RATE' )
+    ( column = 'U'  header = 'ISS Retido'                                        field = 'ISS_WHT_FLAG' )
+    ( column = 'V'  header = 'Prestação de Serviço fora de São Paulo'            field = 'OUTSIDE_SP_FLAG' )
+    ( column = 'W'  header = 'Código do Serviço Prestado na Nota Fiscal'         field = 'SERVICE_CODE' )
+    ( column = 'X'  header = 'Município da Prestação do Serviço'                 field = 'SERV_CITY_CODE' )
+    ( column = 'Y'  header = 'UF'                                                field = 'SERVICE_REGION' )
+    ( column = 'Z'  header = 'CPF/CNPJ do Tomador'                               field = 'TAKER_TAX_ID' )
+    ( column = 'AA' header = 'Inscrição Municipal do Tomador'                    field = 'TAKER_MUN_REG' )
+    ( column = 'AB' header = 'Razão Social do Tomador'                           field = 'TAKER_NAME' )
+    ( column = 'AC' header = 'Tipo do Endereço do Tomador'                       field = 'TAKER_STR_TYPE' )
+    ( column = 'AD' header = 'Endereço do Tomador'                               field = 'TAKER_STREET' )
+    ( column = 'AE' header = 'Número do Endereço do Tomador'                     field = 'TAKER_HOUSE_NUM' )
+    ( column = 'AF' header = 'Bairro do Tomador'                                 field = 'TAKER_DISTRICT' )
+    ( column = 'AG' header = 'Cidade do Tomador'                                 field = 'TAKER_CITY' )
+    ( column = 'AH' header = 'UF do Tomador'                                     field = 'TAKER_REGION' )
+    ( column = 'AI' header = 'CEP do Tomador'                                    field = 'TAKER_POST_CODE' )
+    ( column = 'AJ' header = 'Discriminação dos Serviços'                        field = 'SERVICE_DESCR' )
+    ( column = 'AK' header = 'CPF/CNPJ/NIF/S NIF'                                field = 'RCP_TAX_ID' )
+    ( column = 'AL' header = 'Nome'                                              field = 'RCP_NAME' )
+    ( column = 'AM' header = 'Email'                                             field = 'RCP_EMAIL' )
+    ( column = 'AN' header = 'Endereço'                                          field = 'RCP_ADDRESS' )
+    ( column = 'AO' header = 'Nacional/Exterior'                                 field = 'RCP_NAT_FOREIGN' )
+    ( column = 'AP' header = 'Logradouro'                                        field = 'RCP_STREET' )
+    ( column = 'AQ' header = 'Número'                                            field = 'RCP_HOUSE_NUM' )
+    ( column = 'AR' header = 'Complemento'                                       field = 'RCP_ADDR_COMPL' )
+    ( column = 'AS' header = 'Bairro'                                            field = 'RCP_DISTRICT' )
+    ( column = 'AT' header = 'CIB/CNO'                                           field = 'SITE_CIB_CNO' )
+    ( column = 'AU' header = 'Nacional'                                          field = 'SITE_NATIONAL' )
+    ( column = 'AV' header = 'CEP'                                               field = 'SITE_POSTAL_CODE' )
+    ( column = 'AW' header = 'Logradouro'                                        field = 'SITE_STREET' )
+    ( column = 'AX' header = 'Número'                                            field = 'SITE_HOUSE_NUM' )
+    ( column = 'AY' header = 'Complemento'                                       field = 'SITE_ADDR_COMPL' )
+    ( column = 'AZ' header = 'Bairro'                                            field = 'SITE_DISTRICT' )
+    ( column = 'BA' header = 'Código de Classificação Tributária Principal'      field = 'TAX_CLASS_MAIN' )
+    ( column = 'BB' header = 'Código do Indicador de Operação'                   field = 'OPER_IND_CODE' )
+    ( column = 'BC' header = 'Código NBS'                                        field = 'NBS_CODE' )
+    ( column = 'BD' header = 'Código de Classificação Tributária Regular'        field = 'TAX_CLASS_REG' ) ).
 
 ENDFORM.
 
@@ -1269,6 +1279,7 @@ FORM validate_line USING    us_data  TYPE zsd_br_nfse_data
 
 * 007 - withheld taxes (ISS only when withheld) must not exceed the amount
   lv_withheld = us_data-inss_amt + us_data-irrf_wht_amt + us_data-csll_wht_amt
+              + us_data-pis_wht_amt + us_data-cofins_wht_amt
               + us_data-cbs_wht_amt + us_data-ibs_wht_amt.
   IF us_data-iss_wht_flag = gc_yes.
     lv_withheld = lv_withheld + us_data-iss_amt.
@@ -1340,6 +1351,7 @@ FORM validate_line USING    us_data  TYPE zsd_br_nfse_data
   ENDIF.
   PERFORM get_param_text USING gc_p_taxgrp_req_03 '' CHANGING lv_required.
   IF lv_required = abap_true AND us_data-irrf_wht_amt <= 0 AND us_data-csll_wht_amt <= 0
+     AND us_data-pis_wht_amt <= 0 AND us_data-cofins_wht_amt <= 0
      AND us_data-cbs_wht_amt <= 0 AND us_data-ibs_wht_amt <= 0 AND us_data-iss_amt <= 0.
     PERFORM add_log USING lv_line gc_msgty_error '014' '03' space space.
     cv_error = abap_true.
@@ -1436,6 +1448,10 @@ FORM check_line_config USING    us_data TYPE zsd_br_nfse_data
     PERFORM check_tax_type USING lv_line us_data-ibs_wht_amt gc_p_taxtyp_ibs_wt 'IBS (withheld)' CHANGING cv_ok.
   ENDIF.
   PERFORM check_tax_type USING lv_line us_data-inss_amt     gc_p_taxtyp_inss 'INSS' CHANGING cv_ok.
+  PERFORM check_tax_type USING lv_line us_data-pis_due_amt    gc_p_taxtyp_pis     'PIS'              CHANGING cv_ok.
+  PERFORM check_tax_type USING lv_line us_data-cofins_due_amt gc_p_taxtyp_cof     'COFINS'           CHANGING cv_ok.
+  PERFORM check_tax_type USING lv_line us_data-pis_wht_amt    gc_p_taxtyp_pis_wht 'PIS (withheld)'    CHANGING cv_ok.
+  PERFORM check_tax_type USING lv_line us_data-cofins_wht_amt gc_p_taxtyp_cof_wht 'COFINS (withheld)' CHANGING cv_ok.
   PERFORM check_tax_type USING lv_line us_data-irrf_wht_amt gc_p_taxtyp_irrf 'IRRF' CHANGING cv_ok.
   PERFORM check_tax_type USING lv_line us_data-csll_wht_amt gc_p_taxtyp_csll 'CSLL' CHANGING cv_ok.
 
@@ -2120,9 +2136,9 @@ FORM build_bapi_item USING    us_data     TYPE zsd_br_nfse_data
 * every field is set only if it exists (NBS / CINDOP not confirmed).
 *   TAXSITUATION - internal tax situation CBS/IBS, parameter CBSIBS_TAXSIT
 *   CST          - tax situation code CBS/IBS, parameter CBSIBS_CST
-*   CCLASSTRIB   - tax classification code: column AY, else parameter
+*   CCLASSTRIB   - tax classification code: column BA, else parameter
 *                  CCLASSTRIB by service code (confirmed in SE11)
-*   CCLASSTRIBREG - classification code for regular taxation: column BB
+*   CCLASSTRIBREG - classification code for regular taxation: column BD
   PERFORM set_component USING 'ITMNUM' gc_item_number CHANGING ls_item_add.
   PERFORM get_param_text USING gc_p_cbsibs_taxsit '' CHANGING lv_value.
   PERFORM set_component USING 'TAXSITUATION' lv_value CHANGING ls_item_add.
@@ -2162,10 +2178,13 @@ FORM build_bapi_taxes USING    us_data TYPE zsd_br_nfse_data
     PERFORM append_tax USING us_data-service_amount us_data-cbs_wht_amt  gc_p_taxtyp_cbs_wt abap_true  CHANGING ct_tax.
     PERFORM append_tax USING us_data-service_amount us_data-ibs_wht_amt  gc_p_taxtyp_ibs_wt abap_true  CHANGING ct_tax.
   ENDIF.
-  PERFORM append_tax USING us_data-service_amount us_data-pis_due_amt    gc_p_taxtyp_pis     abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-cofins_due_amt gc_p_taxtyp_pis_wht abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-pis_wht_amt    gc_p_taxtyp_cof     abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-cofins_wht_amt gc_p_taxtyp_cof_wht abap_true CHANGING ct_tax.
+* PIS / COFINS: due lines are not withheld; each amount with its own
+* tax type parameter (v0.8 - COFINS due used TAXTYP_PIS_WHT and PIS
+* withheld used TAXTYP_COF, all four lines were flagged as withheld)
+  PERFORM append_tax USING us_data-service_amount us_data-pis_due_amt    gc_p_taxtyp_pis     abap_false CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_due_amt gc_p_taxtyp_cof     abap_false CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-pis_wht_amt    gc_p_taxtyp_pis_wht abap_true  CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_wht_amt gc_p_taxtyp_cof_wht abap_true  CHANGING ct_tax.
 
   PERFORM append_tax USING us_data-service_amount us_data-inss_amt       gc_p_taxtyp_inss    abap_true CHANGING ct_tax.
   PERFORM append_tax USING us_data-service_amount us_data-irrf_wht_amt   gc_p_taxtyp_irrf    abap_true CHANGING ct_tax.
@@ -2293,7 +2312,7 @@ ENDFORM.
 *&---------------------------------------------------------------------*
 *&      Form  BUILD_BAPI_TEXTS
 *&---------------------------------------------------------------------*
-* Service description (column AH "Discriminacao dos Servicos"): "|"
+* Service description (column AJ "Discriminacao dos Servicos"): "|"
 * and "||" are line breaks in the spreadsheet; each line is then split
 * without cutting words.
 * Parameter HDR_TEXT_ID filled -> header text of the NF (OBJ_HEADER_TEXT,
@@ -2339,16 +2358,19 @@ FORM build_bapi_texts USING    us_data  TYPE zsd_br_nfse_data
     ENDIF.
   ENDLOOP.
 
+* HDR_TEXT_ID empty: header message (MANUAL = X) and header text with
+* empty text ID (behaviour set in SAP on 01.12.2026). HDR_TEXT_ID
+* filled: header text with that ID only (v0.8 - with the parameter
+* filled nothing was sent at all).
   LOOP AT lt_lines INTO lv_line.
     IF lv_text_id IS INITIAL.
       lv_seq = lv_seq + 1.
       APPEND VALUE bapi_j_1bnfftx( seqnum = lv_seq linnum = 1 message = lv_line manual = 'X' ) TO ct_text.
-*    ELSE.
-*     "*" = new paragraph: one line of the description per paragraph
-      APPEND VALUE bapi_j_1bnftextheader( text_id   = ''
-                                          text_form = '*'
-                                          text_line = lv_line ) TO ct_htext.
     ENDIF.
+*   "*" = new paragraph: one line of the description per paragraph
+    APPEND VALUE bapi_j_1bnftextheader( text_id   = lv_text_id
+                                        text_form = '*'
+                                        text_line = lv_line ) TO ct_htext.
   ENDLOOP.
 
 ENDFORM.
