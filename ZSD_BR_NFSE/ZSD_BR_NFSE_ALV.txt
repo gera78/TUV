@@ -535,9 +535,17 @@ FORM show_nf USING uv_docnum TYPE j_1bdocnum.
   IF uv_docnum IS INITIAL.
     RETURN.
   ENDIF.
-  SET PARAMETER ID gc_pid_docnum FIELD uv_docnum.
-  CALL TRANSACTION gc_tcode_disp WITH AUTHORITY-CHECK AND SKIP FIRST SCREEN.
 
+  TRY.
+      SET PARAMETER ID gc_pid_docnum FIELD uv_docnum.
+
+      CALL TRANSACTION gc_tcode_disp
+        WITH AUTHORITY-CHECK
+        AND SKIP FIRST SCREEN.
+
+    CATCH cx_sy_authorization_error INTO DATA(lx_auth).
+      MESSAGE lx_auth->get_text( ) TYPE 'E'.
+  ENDTRY.
 ENDFORM.
 
 *---------------------------------------------------------------------*
