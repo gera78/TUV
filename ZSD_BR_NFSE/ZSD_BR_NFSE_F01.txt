@@ -44,6 +44,15 @@
 * v0.6 - CFOP sent in BAPI_J_1BNFLIN-CFOP_10 (CHAR 10) instead of     *
 *   CFOP (old CHAR 5 field - CFOP stored as 593/3A); separators       *
 *   removed from the parameter value.                                 *
+* 06.11.2026  Alexandre Marcondes Silva                               *
+* v0.7 - Validate only simulates the NF creation (BAPI SIMULATION),   *
+*   BAPI messages as warnings (SIMULATE_NF).                          *
+* - Material description in Portuguese (logon language as fallback).  *
+* - Optional parameters NF_SERIES (series) and COLLCODE (official     *
+*   collection code per tax type, SET_COLLCODE).                      *
+* - CBS/IBS tax situation, code and classification in OBJ_ITEM_ADD    *
+*   (BAPI_J_1BNFLIN_ADD); parameters CBSIBS_TAXSIT / CBSIBS_CST.      *
+*   CCLASSTRIBREG from column BB (regular taxation).                  *
 *---------------------------------------------------------------------*
 
 *&---------------------------------------------------------------------*
@@ -216,13 +225,13 @@ ENDFORM.
 *----------------------------------------------------------------------*
 FORM process_upload.
 
-  DATA: lo_rows   TYPE REF TO data,
-        lv_ok     TYPE abap_bool,
-        lv_msgno  TYPE symsgno,
-        lv_v1     TYPE symsgv,
-        lv_v2     TYPE symsgv,
-        lv_cont   TYPE abap_bool,
-        lv_lines  TYPE i.
+  DATA: lo_rows  TYPE REF TO data,
+        lv_ok    TYPE abap_bool,
+        lv_msgno TYPE symsgno,
+        lv_v1    TYPE symsgv,
+        lv_v2    TYPE symsgv,
+        lv_cont  TYPE abap_bool,
+        lv_lines TYPE i.
 
   CLEAR: gs_file, gt_data, gt_log, gt_log_counter, gt_duplicate.
 
@@ -405,14 +414,14 @@ FORM read_excel USING    uv_file  TYPE rlgrap-filename
                          cv_v1    TYPE symsgv
                          cv_v2    TYPE symsgv.
 
-  DATA: lt_bin      TYPE solix_tab,
-        lv_size     TYPE i,
-        lv_xstring  TYPE xstring,
-        lv_sheet    TYPE string,
-        lv_wanted   TYPE string,
-        lv_name     TYPE string,
-        lt_sheets   TYPE if_fdt_doc_spreadsheet=>t_worksheet_names,
-        lo_excel    TYPE REF TO cl_fdt_xl_spreadsheet.
+  DATA: lt_bin     TYPE solix_tab,
+        lv_size    TYPE i,
+        lv_xstring TYPE xstring,
+        lv_sheet   TYPE string,
+        lv_wanted  TYPE string,
+        lv_name    TYPE string,
+        lt_sheets  TYPE if_fdt_doc_spreadsheet=>t_worksheet_names,
+        lo_excel   TYPE REF TO cl_fdt_xl_spreadsheet.
 
   cv_ok    = abap_false.
   cv_msgno = '018'.
@@ -453,7 +462,7 @@ FORM read_excel USING    uv_file  TYPE rlgrap-filename
           EXIT.
         ENDIF.
       ENDLOOP.
-    CATCH cx_root.                                     "#EC CATCH_ALL
+    CATCH cx_root.                                       "#EC CATCH_ALL
 *     Any parser problem means the file is not a readable workbook
       RETURN.
   ENDTRY.
@@ -610,11 +619,13 @@ FORM convert_cell USING    uv_cell  TYPE string
       CASE uv_field.
         WHEN 'KUNNR'.
           CALL FUNCTION 'CONVERSION_EXIT_ALPHA_INPUT'
-            EXPORTING input  = lv_text
-            IMPORTING output = cv_value.
+            EXPORTING
+              input  = lv_text
+            IMPORTING
+              output = cv_value.
           RETURN.
         WHEN 'SERVICE_CODE'.
-          SHIFT lv_text LEFT DELETING LEADING '0'.
+*          SHIFT lv_text LEFT DELETING LEADING '0'.
         WHEN 'ISS_WHT_FLAG' OR 'OUTSIDE_SP_FLAG'.
 *         Spreadsheet uses S (Sim) / N (Não); stored in English Y / N.
 *         Any other value is kept so that validation 012 reports it.
@@ -695,8 +706,10 @@ FORM text_to_date USING    uv_text TYPE string
 
   IF cv_date IS NOT INITIAL.
     CALL FUNCTION 'DATE_CHECK_PLAUSIBILITY'
-      EXPORTING date = cv_date
-      EXCEPTIONS OTHERS = 1.
+      EXPORTING
+        date   = cv_date
+      EXCEPTIONS
+        OTHERS = 1.
     IF sy-subrc <> 0.
       CLEAR cv_date.
     ENDIF.
@@ -1092,9 +1105,12 @@ FORM prefetch_master_data.
                       CHANGING lv_matnr lv_found.
     IF lv_found = abap_true.
       CALL FUNCTION 'CONVERSION_EXIT_MATN1_INPUT'
-        EXPORTING  input  = lv_matnr
-        IMPORTING  output = lv_matnr
-        EXCEPTIONS OTHERS = 1.
+        EXPORTING
+          input  = lv_matnr
+        IMPORTING
+          output = lv_matnr
+        EXCEPTIONS
+          OTHERS = 1.
       APPEND VALUE #( matnr = lv_matnr ) TO lt_matnr.
     ENDIF.
   ENDLOOP.
@@ -1111,14 +1127,19 @@ FORM prefetch_master_data.
         AND werks = @gv_werks
         AND lvorm = @space
       INTO TABLE @DATA(lt_marc).
-    SELECT matnr, maktx FROM makt
+*   Description in the language of the NF (Portuguese); logon language
+*   only if the material has no Portuguese text
+    SELECT matnr, spras, maktx FROM makt
       FOR ALL ENTRIES IN @lt_matnr
       WHERE matnr = @lt_matnr-matnr
-        AND spras = @sy-langu
+        AND ( spras = @gc_nf_langu OR spras = @sy-langu )
       INTO TABLE @DATA(lt_makt).
     LOOP AT gt_material ASSIGNING FIELD-SYMBOL(<ls_mat>).
       <ls_mat>-in_plant = xsdbool( line_exists( lt_marc[ matnr = <ls_mat>-matnr ] ) ).
-      READ TABLE lt_makt INTO DATA(ls_makt) WITH KEY matnr = <ls_mat>-matnr.
+      READ TABLE lt_makt INTO DATA(ls_makt) WITH KEY matnr = <ls_mat>-matnr spras = gc_nf_langu.
+      IF sy-subrc <> 0.
+        READ TABLE lt_makt INTO ls_makt WITH KEY matnr = <ls_mat>-matnr.
+      ENDIF.
       IF sy-subrc = 0.
         <ls_mat>-maktx = ls_makt-maktx.
       ENDIF.
@@ -1160,17 +1181,17 @@ ENDFORM.
 FORM validate_line USING    us_data  TYPE zsd_br_nfse_data
                    CHANGING cv_error TYPE abap_bool.
 
-  DATA: lv_digits    TYPE string,
-        lv_matnr     TYPE matnr,
-        lv_found     TYPE abap_bool,
-        lv_withheld  TYPE p LENGTH 15 DECIMALS 2,
-        lv_iss_calc  TYPE p LENGTH 15 DECIMALS 2,
-        lv_text      TYPE string,
-        lv_text2     TYPE string,
-        lv_required  TYPE string,
-        lv_rps       TYPE string,
-        lv_v1        TYPE symsgv,
-        lv_v2        TYPE symsgv.
+  DATA: lv_digits   TYPE string,
+        lv_matnr    TYPE matnr,
+        lv_found    TYPE abap_bool,
+        lv_withheld TYPE p LENGTH 15 DECIMALS 2,
+        lv_iss_calc TYPE p LENGTH 15 DECIMALS 2,
+        lv_text     TYPE string,
+        lv_text2    TYPE string,
+        lv_required TYPE string,
+        lv_rps      TYPE string,
+        lv_v1       TYPE symsgv,
+        lv_v2       TYPE symsgv.
 
   cv_error = abap_false.
   DATA(lv_line) = us_data-line_id.
@@ -1225,9 +1246,12 @@ FORM validate_line USING    us_data  TYPE zsd_br_nfse_data
                       CHANGING lv_matnr lv_found.
     IF lv_found = abap_true.
       CALL FUNCTION 'CONVERSION_EXIT_MATN1_INPUT'
-        EXPORTING  input  = lv_matnr
-        IMPORTING  output = lv_matnr
-        EXCEPTIONS OTHERS = 1.
+        EXPORTING
+          input  = lv_matnr
+        IMPORTING
+          output = lv_matnr
+        EXCEPTIONS
+          OTHERS = 1.
       READ TABLE gt_material INTO DATA(ls_mat) WITH TABLE KEY matnr = lv_matnr.
       lv_found = xsdbool( sy-subrc = 0 AND ls_mat-lvorm IS INITIAL AND ls_mat-in_plant = abap_true ).
     ENDIF.
@@ -1520,9 +1544,9 @@ FORM check_duplicates.
            service_amount TYPE zsd_br_nfse_service_amount,
            service_code   TYPE zsd_br_nfse_service_code,
          END OF lty_prev.
-  DATA: lt_prev    TYPE STANDARD TABLE OF lty_prev,
-        lt_check   TYPE gty_data_tab,
-        ls_dup     TYPE gty_duplicate.
+  DATA: lt_prev  TYPE STANDARD TABLE OF lty_prev,
+        lt_check TYPE gty_data_tab,
+        ls_dup   TYPE gty_duplicate.
 
   CLEAR gt_duplicate.
   lt_check = VALUE #( FOR ls IN gt_data WHERE ( status = gc_line_new ) ( ls ) ).
@@ -1705,9 +1729,83 @@ ENDFORM.
 FORM mark_validated.
 
   LOOP AT gt_data ASSIGNING FIELD-SYMBOL(<ls_data>) WHERE status = gc_line_new.
+*   NF creation simulated: messages of the NF Writer checks as warnings
+    PERFORM simulate_nf USING <ls_data>.
     <ls_data>-status = gc_line_validated.
   ENDLOOP.
   PERFORM save_line_status.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*&      Form  SIMULATE_NF
+*&---------------------------------------------------------------------*
+* Validate only: the NF is built exactly as in CREATE_NF and the BAPI
+* is called with SIMULATION = 'X', followed by a rollback - no NF is
+* created. Every E/A message of the BAPI (NF Writer checks: CFOP, tax
+* laws, tax types, plant, ...) is logged on the line as a WARNING, so
+* problems that until now only appeared in the real run show up in
+* Validate only. The line status stays V. A failure of the call itself
+* is logged as warning 047 (no dump).
+*----------------------------------------------------------------------*
+FORM simulate_nf USING us_data TYPE zsd_br_nfse_data.
+
+  DATA: ls_header   TYPE bapi_j_1bnfdoc,
+        lt_partner  TYPE STANDARD TABLE OF bapi_j_1bnfnad,
+        lt_item     TYPE STANDARD TABLE OF bapi_j_1bnflin,
+        lt_item_add TYPE STANDARD TABLE OF bapi_j_1bnflin_add,
+        lt_tax      TYPE STANDARD TABLE OF bapi_j_1bnfstx,
+        lt_text     TYPE STANDARD TABLE OF bapi_j_1bnfftx,
+        lt_htext    TYPE STANDARD TABLE OF bapi_j_1bnftextheader,
+        lt_return   TYPE STANDARD TABLE OF bapiret2,
+        lv_docnum   TYPE j_1bdocnum,
+        lv_nfcheck  TYPE c LENGTH 47,
+        ls_nfcheck  TYPE bapi_j_1bnfcheck,
+        lv_text     TYPE c LENGTH 150.
+
+  PERFORM build_bapi_header  USING us_data CHANGING ls_header lt_partner.
+  PERFORM build_bapi_item    USING us_data CHANGING lt_item lt_item_add.
+  PERFORM build_bapi_taxes   USING us_data CHANGING lt_tax.
+  PERFORM build_bapi_texts   USING us_data CHANGING lt_text lt_htext.
+  PERFORM build_bapi_nfcheck USING us_data CHANGING lv_nfcheck.
+  ls_nfcheck-chekcon = lv_nfcheck.
+
+  TRY.
+      CALL FUNCTION 'BAPI_J_1B_NF_CREATEFROMDATA'
+        EXPORTING
+          obj_header      = ls_header
+          nfcheck         = ls_nfcheck
+          simulation      = gc_simulate
+        IMPORTING
+          e_docnum        = lv_docnum
+        TABLES
+          obj_partner     = lt_partner
+          obj_item        = lt_item
+          obj_item_add    = lt_item_add
+          obj_item_tax    = lt_tax
+          obj_header_msg  = lt_text
+          obj_header_text = lt_htext
+          return          = lt_return
+        EXCEPTIONS
+          error_message   = 1
+          OTHERS          = 2.
+      IF sy-subrc <> 0 AND sy-msgid IS NOT INITIAL.
+        PERFORM add_log_full USING us_data-line_id gc_msgty_warning sy-msgid sy-msgno
+                                   sy-msgv1 sy-msgv2 sy-msgv3 sy-msgv4.
+      ENDIF.
+    CATCH cx_sy_dyn_call_error INTO DATA(lo_call_error).
+      lv_text = lo_call_error->get_text( ).
+      PERFORM add_log_full USING us_data-line_id gc_msgty_warning gc_msgid '047'
+                                 'BAPI_J_1B_NF_CREATEFROMDATA'
+                                 lv_text(50) lv_text+50(50) lv_text+100(50).
+  ENDTRY.
+
+  LOOP AT lt_return INTO DATA(ls_return) WHERE type = 'E' OR type = 'A'.
+    PERFORM add_log_full USING us_data-line_id gc_msgty_warning ls_return-id ls_return-number
+      ls_return-message_v1 ls_return-message_v2 ls_return-message_v3 ls_return-message_v4.
+  ENDLOOP.
+
+  CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
 
 ENDFORM.
 
@@ -1774,21 +1872,22 @@ ENDFORM.
 *----------------------------------------------------------------------*
 FORM create_nf CHANGING cs_data TYPE zsd_br_nfse_data.
 
-  DATA: ls_header  TYPE bapi_j_1bnfdoc,
-        lt_partner TYPE STANDARD TABLE OF bapi_j_1bnfnad,
-        lt_item    TYPE STANDARD TABLE OF bapi_j_1bnflin,
-        lt_tax     TYPE STANDARD TABLE OF bapi_j_1bnfstx,
-        lt_text    TYPE STANDARD TABLE OF bapi_j_1bnfftx,
-        lt_htext   TYPE STANDARD TABLE OF bapi_j_1bnftextheader,
-        lt_return  TYPE STANDARD TABLE OF bapiret2,
-        lv_docnum  TYPE j_1bdocnum,
-        lv_nfcheck TYPE c LENGTH 47,
-        ls_nfcheck TYPE bapi_j_1bnfcheck,
-        lv_text    TYPE c LENGTH 150,
-        lv_call_ok TYPE abap_bool VALUE abap_true.
+  DATA: ls_header   TYPE bapi_j_1bnfdoc,
+        lt_partner  TYPE STANDARD TABLE OF bapi_j_1bnfnad,
+        lt_item     TYPE STANDARD TABLE OF bapi_j_1bnflin,
+        lt_item_add TYPE STANDARD TABLE OF bapi_j_1bnflin_add,
+        lt_tax      TYPE STANDARD TABLE OF bapi_j_1bnfstx,
+        lt_text     TYPE STANDARD TABLE OF bapi_j_1bnfftx,
+        lt_htext    TYPE STANDARD TABLE OF bapi_j_1bnftextheader,
+        lt_return   TYPE STANDARD TABLE OF bapiret2,
+        lv_docnum   TYPE j_1bdocnum,
+        lv_nfcheck  TYPE c LENGTH 47,
+        ls_nfcheck  TYPE bapi_j_1bnfcheck,
+        lv_text     TYPE c LENGTH 150,
+        lv_call_ok  TYPE abap_bool VALUE abap_true.
 
   PERFORM build_bapi_header  USING cs_data CHANGING ls_header lt_partner.
-  PERFORM build_bapi_item    USING cs_data CHANGING lt_item.
+  PERFORM build_bapi_item    USING cs_data CHANGING lt_item lt_item_add.
   PERFORM build_bapi_taxes   USING cs_data CHANGING lt_tax.
   PERFORM build_bapi_texts   USING cs_data CHANGING lt_text lt_htext.
 
@@ -1800,20 +1899,21 @@ FORM create_nf CHANGING cs_data TYPE zsd_br_nfse_data.
   TRY.
       CALL FUNCTION 'BAPI_J_1B_NF_CREATEFROMDATA'
         EXPORTING
-          obj_header     = ls_header
-          nfcheck        = ls_nfcheck
+          obj_header      = ls_header
+          nfcheck         = ls_nfcheck
         IMPORTING
-          e_docnum       = lv_docnum
+          e_docnum        = lv_docnum
         TABLES
-          obj_partner    = lt_partner
-          obj_item       = lt_item
-          obj_item_tax   = lt_tax
-          obj_header_msg = lt_text
+          obj_partner     = lt_partner
+          obj_item        = lt_item
+          obj_item_add    = lt_item_add
+          obj_item_tax    = lt_tax
+          obj_header_msg  = lt_text
           obj_header_text = lt_htext
-          return         = lt_return
+          return          = lt_return
         EXCEPTIONS
-          error_message  = 1
-          OTHERS         = 2.
+          error_message   = 1
+          OTHERS          = 2.
       IF sy-subrc <> 0.
         lv_call_ok = abap_false.
         CLEAR lv_docnum.
@@ -1846,7 +1946,8 @@ FORM create_nf CHANGING cs_data TYPE zsd_br_nfse_data.
     UPDATE zsd_br_nfse_data FROM cs_data.
     PERFORM flush_log.
     CALL FUNCTION 'BAPI_TRANSACTION_COMMIT'
-      EXPORTING wait = abap_true.
+      EXPORTING
+        wait = abap_true.
   ELSE.
     CALL FUNCTION 'BAPI_TRANSACTION_ROLLBACK'.
     cs_data-status = gc_line_error.
@@ -1887,7 +1988,12 @@ FORM build_bapi_header USING    us_data    TYPE zsd_br_nfse_data
   cs_header-parvw  = gc_partner_role.
   cs_header-parid  = us_data-kunnr.
   cs_header-partyp = gc_partner_type.
-  cs_header-nfnum  = condense( us_data-rps_number ).   " RPS = J_1BNFDOC-NFNUM
+
+  DATA lv_rps_num TYPE n LENGTH 6.
+  lv_rps_num = us_data-rps_number.
+  cs_header-nfnum = lv_rps_num.
+
+*  cs_header-nfnum  = condense( us_data-rps_number ).   " RPS = J_1BNFDOC-NFNUM
 * Service NF (NFS-e) and municipal fiscal document - explicit, as in
 * the service NFs created from SD billing (standard also derives them
 * from the service item TMISS)
@@ -1899,6 +2005,12 @@ FORM build_bapi_header USING    us_data    TYPE zsd_br_nfse_data
   PERFORM get_component USING gs_j1baa 'MODEL' CHANGING lv_value.
   PERFORM set_component USING 'MODEL' lv_value CHANGING cs_header.
   PERFORM get_component USING gs_j1baa 'SERIES' CHANGING lv_value.
+* Parameter NF_SERIES (optional) overrides the series of the NF type
+  DATA(lv_series) = VALUE string( ).
+  PERFORM get_param_text USING gc_p_nf_series '' CHANGING lv_series.
+  IF lv_series IS NOT INITIAL.
+    lv_value = lv_series.
+  ENDIF.
   PERFORM set_component USING 'SERIES' lv_value CHANGING cs_header.
 
   ls_partner-parvw  = gc_partner_role.
@@ -1916,20 +2028,25 @@ ENDFORM.
 * Optional / tax reform fields are set only if they exist (see
 * SET_COMPONENT).
 *----------------------------------------------------------------------*
-FORM build_bapi_item USING    us_data TYPE zsd_br_nfse_data
-                     CHANGING ct_item TYPE STANDARD TABLE.
+FORM build_bapi_item USING    us_data     TYPE zsd_br_nfse_data
+                     CHANGING ct_item     TYPE STANDARD TABLE
+                              ct_item_add TYPE STANDARD TABLE.
 
-  DATA: ls_item  TYPE bapi_j_1bnflin,
-        lv_matnr TYPE matnr,
-        lv_value TYPE string,
-        lv_found TYPE abap_bool.
+  DATA: ls_item     TYPE bapi_j_1bnflin,
+        ls_item_add TYPE bapi_j_1bnflin_add,
+        lv_matnr    TYPE matnr,
+        lv_value    TYPE string,
+        lv_found    TYPE abap_bool.
 
   PERFORM get_param USING gc_p_matnr gc_col_service_code us_data-service_code
                     CHANGING lv_matnr lv_found.
   CALL FUNCTION 'CONVERSION_EXIT_MATN1_INPUT'
-    EXPORTING  input  = lv_matnr
-    IMPORTING  output = lv_matnr
-    EXCEPTIONS OTHERS = 1.
+    EXPORTING
+      input  = lv_matnr
+    IMPORTING
+      output = lv_matnr
+    EXCEPTIONS
+      OTHERS = 1.
   READ TABLE gt_material INTO DATA(ls_mat) WITH TABLE KEY matnr = lv_matnr.
 
   ls_item-itmnum = gc_item_number.
@@ -1972,19 +2089,55 @@ FORM build_bapi_item USING    us_data TYPE zsd_br_nfse_data
                     CHANGING lv_value lv_found.
   PERFORM set_component USING 'TAXLW3' lv_value CHANGING ls_item.
 
+  IF us_data-iss_amt > 0.
+    ls_item-taxlw3 = 'I01'.
+  ELSE.
+    ls_item-taxlw3 = 'I02'.
+  ENDIF.
+
   PERFORM set_component USING 'XPED' us_data-po_number CHANGING ls_item.
 
-* Tax reform fields (filled only once the SAP notes add them)
+  DATA: lv_serv_num  TYPE n LENGTH 5,
+        lv_serv_code TYPE c LENGTH 5.
+
+  lv_serv_num  = us_data-service_code.
+  lv_serv_code = lv_serv_num.
+  SELECT SINGLE * FROM zsd_br_nbs_deter INTO @DATA(ls_nbs_deter) WHERE servtype_out = @lv_serv_code
+                                                                   AND nbm LIKE 'SERV%'.
+  IF sy-subrc = 0.
+    ls_item-nbs = ls_nbs_deter-nbs.
+    ls_item-nbm = ls_nbs_deter-nbm.
+  ELSE.
+    PERFORM set_component USING 'NBS' lv_serv_code CHANGING ls_item.
+  ENDIF.
+
+  APPEND ls_item TO ct_item.
+
+* Tax reform fields (CBS/IBS) - item additions BAPI_J_1BNFLIN_ADD
+* (parameter OBJ_ITEM_ADD), not BAPI_J_1BNFLIN: until v0.7 they were set
+* in OBJ_ITEM and never reached the NF (Taxes II tab empty, issue #15).
+* TAXSITUATION, CST, CCLASSTRIB and CCLASSTRIBREG confirmed in SE11;
+* every field is set only if it exists (NBS / CINDOP not confirmed).
+*   TAXSITUATION - internal tax situation CBS/IBS, parameter CBSIBS_TAXSIT
+*   CST          - tax situation code CBS/IBS, parameter CBSIBS_CST
+*   CCLASSTRIB   - tax classification code: column AY, else parameter
+*                  CCLASSTRIB by service code (confirmed in SE11)
+*   CCLASSTRIBREG - classification code for regular taxation: column BB
+  PERFORM set_component USING 'ITMNUM' gc_item_number CHANGING ls_item_add.
+  PERFORM get_param_text USING gc_p_cbsibs_taxsit '' CHANGING lv_value.
+  PERFORM set_component USING 'TAXSITUATION' lv_value CHANGING ls_item_add.
+  PERFORM get_param_text USING gc_p_cbsibs_cst '' CHANGING lv_value.
+  PERFORM set_component USING 'CST' lv_value CHANGING ls_item_add.
   lv_value = us_data-tax_class_main.
   IF lv_value IS INITIAL.
     PERFORM get_param USING gc_p_cclasstrib gc_col_service_code us_data-service_code
                       CHANGING lv_value lv_found.
   ENDIF.
-  PERFORM set_component USING 'CCLASSTRIB' lv_value CHANGING ls_item.
-  PERFORM set_component USING 'NBS' us_data-nbs_code CHANGING ls_item.
-  PERFORM set_component USING 'CINDOP' us_data-oper_ind_code CHANGING ls_item.
-
-  APPEND ls_item TO ct_item.
+  PERFORM set_component USING 'CCLASSTRIB' lv_value CHANGING ls_item_add.
+  PERFORM set_component USING 'CCLASSTRIBREG' us_data-tax_class_reg CHANGING ls_item_add.
+*  PERFORM set_component USING 'NBS' us_data-nbs_code CHANGING ls_item.
+  PERFORM set_component USING 'CINDOP' us_data-oper_ind_code CHANGING ls_item_add.
+  APPEND ls_item_add TO ct_item_add.
 
 ENDFORM.
 
@@ -2004,28 +2157,61 @@ FORM build_bapi_taxes USING    us_data TYPE zsd_br_nfse_data
         ls_tax    TYPE bapi_j_1bnfstx.
 
   IF gv_send_cbs = abap_true.
-    PERFORM append_tax USING us_data-service_amount us_data-cbs_due_amt gc_p_taxtyp_cbs    abap_false CHANGING ct_tax.
-    PERFORM append_tax USING us_data-service_amount us_data-ibs_due_amt gc_p_taxtyp_ibs    abap_false CHANGING ct_tax.
-    PERFORM append_tax USING us_data-service_amount us_data-cbs_wht_amt gc_p_taxtyp_cbs_wt abap_true  CHANGING ct_tax.
-    PERFORM append_tax USING us_data-service_amount us_data-ibs_wht_amt gc_p_taxtyp_ibs_wt abap_true  CHANGING ct_tax.
+    PERFORM append_tax USING us_data-service_amount us_data-cbs_due_amt  gc_p_taxtyp_cbs    abap_false CHANGING ct_tax.
+    PERFORM append_tax USING us_data-service_amount us_data-ibs_due_amt  gc_p_taxtyp_ibs    abap_false CHANGING ct_tax.
+    PERFORM append_tax USING us_data-service_amount us_data-cbs_wht_amt  gc_p_taxtyp_cbs_wt abap_true  CHANGING ct_tax.
+    PERFORM append_tax USING us_data-service_amount us_data-ibs_wht_amt  gc_p_taxtyp_ibs_wt abap_true  CHANGING ct_tax.
   ENDIF.
-  PERFORM append_tax USING us_data-service_amount us_data-inss_amt     gc_p_taxtyp_inss abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-irrf_wht_amt gc_p_taxtyp_irrf abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-csll_wht_amt gc_p_taxtyp_csll abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-pis_due_amt    gc_p_taxtyp_pis     abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_due_amt gc_p_taxtyp_pis_wht abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-pis_wht_amt    gc_p_taxtyp_cof     abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_wht_amt gc_p_taxtyp_cof_wht abap_true CHANGING ct_tax.
+
+  PERFORM append_tax USING us_data-service_amount us_data-inss_amt       gc_p_taxtyp_inss    abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-irrf_wht_amt   gc_p_taxtyp_irrf    abap_true CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-csll_wht_amt   gc_p_taxtyp_csll    abap_true CHANGING ct_tax.
 
 * ISS: tax type by withheld flag, rate from the spreadsheet
   IF us_data-iss_amt > 0.
     PERFORM get_param USING gc_p_taxtyp_iss gc_col_iss_wht us_data-iss_wht_flag
                       CHANGING lv_taxtyp lv_found.
     lv_rate = us_data-iss_rate * 100.
+
+    DATA: lv_serv_num1  TYPE n LENGTH 5,
+          lv_serv_code1 TYPE c LENGTH 5,
+          lv_serv_loc   TYPE txjcd.
+    lv_serv_num1  = us_data-service_code.
+    lv_serv_code1 = lv_serv_num1.
+
+    IF us_data-outside_sp_flag = 'N'.
+      IF us_data-iss_wht_flag = 'N'.
+        lv_taxtyp = 'ISSA'. "In SP not WHT
+      ELSE.
+        lv_taxtyp = 'ISSB'. "In SP - WHT
+      ENDIF.
+    ELSE.
+      IF us_data-iss_wht_flag = 'N'.
+        lv_taxtyp = 'ISSE'. "Outside SP not WHT
+      ELSE.
+        lv_taxtyp = 'ISSF'. "Outside - WHT
+      ENDIF.
+    ENDIF.
+
+    CONCATENATE 'SP' us_data-serv_city_code
+           INTO lv_serv_loc
+           SEPARATED BY space.
+
     ls_tax = VALUE #( itmnum = gc_item_number
                       taxtyp = lv_taxtyp
                       base   = us_data-service_amount
                       rate   = lv_rate
-                      taxval = us_data-iss_amt ).
+                      taxval = us_data-iss_amt
+                      tax_loc = lv_serv_loc
+                      servtype_out = lv_serv_code1 ).
     IF us_data-iss_wht_flag = gc_yes.
       PERFORM set_withheld CHANGING ls_tax.
     ENDIF.
+    PERFORM set_collcode CHANGING ls_tax.
     APPEND ls_tax TO ct_tax.
   ENDIF.
 
@@ -2063,6 +2249,7 @@ FORM append_tax USING    uv_base     TYPE zsd_br_nfse_service_amount
   IF uv_withheld = abap_true.
     PERFORM set_withheld CHANGING ls_tax.
   ENDIF.
+  PERFORM set_collcode CHANGING ls_tax.
   APPEND ls_tax TO ct_tax.
 
 ENDFORM.
@@ -2079,6 +2266,27 @@ FORM set_withheld CHANGING cs_tax TYPE bapi_j_1bnfstx.
 
   PERFORM set_component USING 'WITHHOLD' abap_true CHANGING cs_tax.
   PERFORM set_component USING 'TAXINNET' abap_true CHANGING cs_tax.
+
+ENDFORM.
+
+*&---------------------------------------------------------------------*
+*&      Form  SET_COLLCODE
+*&---------------------------------------------------------------------*
+* Official collection code of the tax line ("Off. Collection Code",
+* e.g. 5952 CSLL/PIS/COFINS withheld, 1708 IRRF) from the optional
+* parameter COLLCODE: FILE_COLUMN_NAME empty, Z_INPUT = tax type (or
+* "*"). No parameter = field not sent. Set only if the field exists in
+* BAPI_J_1BNFSTX (SET_COMPONENT).
+*----------------------------------------------------------------------*
+FORM set_collcode CHANGING cs_tax TYPE bapi_j_1bnfstx.
+
+  DATA: lv_code  TYPE string,
+        lv_found TYPE abap_bool.
+
+  PERFORM get_param USING gc_p_collcode '' cs_tax-taxtyp CHANGING lv_code lv_found.
+  IF lv_found = abap_true AND lv_code IS NOT INITIAL.
+    PERFORM set_component USING 'COLLCODE' lv_code CHANGING cs_tax.
+  ENDIF.
 
 ENDFORM.
 
@@ -2134,10 +2342,10 @@ FORM build_bapi_texts USING    us_data  TYPE zsd_br_nfse_data
   LOOP AT lt_lines INTO lv_line.
     IF lv_text_id IS INITIAL.
       lv_seq = lv_seq + 1.
-      APPEND VALUE bapi_j_1bnfftx( seqnum = lv_seq linnum = 1 message = lv_line ) TO ct_text.
-    ELSE.
+      APPEND VALUE bapi_j_1bnfftx( seqnum = lv_seq linnum = 1 message = lv_line manual = 'X' ) TO ct_text.
+*    ELSE.
 *     "*" = new paragraph: one line of the description per paragraph
-      APPEND VALUE bapi_j_1bnftextheader( text_id   = lv_text_id
+      APPEND VALUE bapi_j_1bnftextheader( text_id   = ''
                                           text_form = '*'
                                           text_line = lv_line ) TO ct_htext.
     ENDIF.
@@ -2166,54 +2374,54 @@ FORM build_bapi_nfcheck USING    us_data    TYPE zsd_br_nfse_data
 
   DATA: lv_check TYPE c LENGTH lc_len,
 *       --- Warning only (SUBRC 4) ---
-        lv_c01 TYPE c LENGTH 1 VALUE 'X', " 01 Item types (manual entry only) - check commented out in the standard, no effect
-        lv_c02 TYPE c LENGTH 1 VALUE 'X', " 02 NF form (header FORM) exists in J_1BAQ
-        lv_c03 TYPE c LENGTH 1 VALUE 'X', " 03 NF type + model exist in J_1BAA
-        lv_c04 TYPE c LENGTH 1 VALUE 'X', " 04 Currency (WAERK) is BRL - warning 8B 681
+        lv_c01   TYPE c LENGTH 1 VALUE 'X', " 01 Item types (manual entry only) - check commented out in the standard, no effect
+        lv_c02   TYPE c LENGTH 1 VALUE 'X', " 02 NF form (header FORM) exists in J_1BAQ
+        lv_c03   TYPE c LENGTH 1 VALUE 'X', " 03 NF type + model exist in J_1BAA
+        lv_c04   TYPE c LENGTH 1 VALUE 'X', " 04 Currency (WAERK) is BRL - warning 8B 681
 *       --- Error, NF is not created (SUBRC 8) ---
-        lv_c05 TYPE c LENGTH 1 VALUE 'X', " 05 NF type exists in J_1BAA and its doc. type matches header DOCTYP
-        lv_c06 TYPE c LENGTH 1 VALUE 'X', " 06 Company code exists in T001
-        lv_c07 TYPE c LENGTH 1 VALUE 'X', " 07 Business place exists for the company code (J_1BBRANCH)
-        lv_c08 TYPE c LENGTH 1 VALUE 'X', " 08 Header partner and partner table exist (J_1B_NF_PARTNER_READ)
-        lv_c09 TYPE c LENGTH 1 VALUE 'X', " 09 Item type filled and existing in J_1BITEMTYPES (non-ISS items)
-        lv_c10 TYPE c LENGTH 1 VALUE 'X', " 10 Material of the item exists in MARA
-        lv_c11 TYPE c LENGTH 1 VALUE 'X', " 11 Plant of the item exists in T001W
-        lv_c12 TYPE c LENGTH 1 VALUE 'X', " 12 Item with plant must have a material number
-        lv_c13 TYPE c LENGTH 1 VALUE ' ', " 13 OFF: material group (MATKL) filled on every item
-        lv_c14 TYPE c LENGTH 1 VALUE 'X', " 14 Unit of measure exists in T006
-        lv_c15 TYPE c LENGTH 1 VALUE 'X', " 15 NCM (NBM) exists in T604F (not for doc. type R)
-        lv_c16 TYPE c LENGTH 1 VALUE 'X', " 16 Business place / company code filled
-        lv_c17 TYPE c LENGTH 1 VALUE 'X', " 17 NF type, doc. type and direction filled
-        lv_c18 TYPE c LENGTH 1 VALUE 'X', " 18 Partner function, partner ID and partner type filled
-        lv_c19 TYPE c LENGTH 1 VALUE 'X', " 19 Posting date and document date filled
-        lv_c20 TYPE c LENGTH 1 VALUE 'X', " 20 Currency (WAERK) filled
-        lv_c21 TYPE c LENGTH 1 VALUE 'X', " 21 At least one item exists
-        lv_c22 TYPE c LENGTH 1 VALUE 'X', " 22 Material usage (MATUSE) filled
-        lv_c23 TYPE c LENGTH 1 VALUE 'X', " 23 CFOP filled
-        lv_c24 TYPE c LENGTH 1 VALUE 'X', " 24 Document reference filled for item types that require it
-        lv_c25 TYPE c LENGTH 1 VALUE 'X', " 25 First digit of the CFOP equal on all items
-        lv_c26 TYPE c LENGTH 1 VALUE 'X', " 26 First digit of the CFOP fits the direction (in/out)
-        lv_c27 TYPE c LENGTH 1 VALUE ' ', " 27 OFF: ICMS/IPI tax law, tax situation, mat. origin filled
-        lv_c28 TYPE c LENGTH 1 VALUE ' ', " 28 OFF: NCM filled
-        lv_c29 TYPE c LENGTH 1 VALUE 'X', " 29 At least one tax line exists
-        lv_c30 TYPE c LENGTH 1 VALUE 'X', " 30 NF form fits legal requirements (size of items / texts)
-        lv_c31 TYPE c LENGTH 1 VALUE 'X', " 31 Document type exists in J_1BDOCTYPES
-        lv_c32 TYPE c LENGTH 1 VALUE 'X', " 32 Direction is 1, 2, 3 or 4
-        lv_c33 TYPE c LENGTH 1 VALUE 'X', " 33 Without MANUAL = 'X', every item needs a reference key (REFKEY)
-        lv_c34 TYPE c LENGTH 1 VALUE 'X', " 34 Valuation type exists in MBEW (items with BWTAR and material)
-        lv_c35 TYPE c LENGTH 1 VALUE 'X', " 35 Plant exists in T001W and its valuation area equals item BWKEY
-        lv_c36 TYPE c LENGTH 1 VALUE 'X', " 36 Valuation area exists in T001K
-        lv_c37 TYPE c LENGTH 1 VALUE 'X', " 37 Tax types of the tax lines exist in J_1BAJ
-        lv_c38 TYPE c LENGTH 1 VALUE 'X', " 38 Posting period open (only doc. type 5 - cancellation)
-        lv_c39 TYPE c LENGTH 1 VALUE 'X', " 39 No negative tax rates
-        lv_c40 TYPE c LENGTH 1 VALUE 'X', " 40 NF-e only: NF-e number filled when a doc. status is set
-        lv_c41 TYPE c LENGTH 1 VALUE 'X', " 41 NF-e only: authorization protocol filled when a doc. status is set
-        lv_c42 TYPE c LENGTH 1 VALUE 'X', " 42 NF-e only: XML version filled
-        lv_c43 TYPE c LENGTH 1 VALUE 'X', " 43 NF-e only: SEFAZ status code filled when a doc. status is set
-        lv_c44 TYPE c LENGTH 1 VALUE 'X', " 44 Not read - 4-decimal tax rate checks always run in the standard
-        lv_c45 TYPE c LENGTH 1 VALUE 'X', " 45 Not read - PAUTA_BASE / UNIT checks always run in the standard
-        lv_c46 TYPE c LENGTH 1 VALUE 'X', " 46 Item tax situation (TAXSITUATION / TAXSITUATIONREG) exists
-        lv_c47 TYPE c LENGTH 1 VALUE 'X'. " 47 Item tax situation IS (TAXSITUATIONIS) exists
+        lv_c05   TYPE c LENGTH 1 VALUE 'X', " 05 NF type exists in J_1BAA and its doc. type matches header DOCTYP
+        lv_c06   TYPE c LENGTH 1 VALUE 'X', " 06 Company code exists in T001
+        lv_c07   TYPE c LENGTH 1 VALUE 'X', " 07 Business place exists for the company code (J_1BBRANCH)
+        lv_c08   TYPE c LENGTH 1 VALUE 'X', " 08 Header partner and partner table exist (J_1B_NF_PARTNER_READ)
+        lv_c09   TYPE c LENGTH 1 VALUE 'X', " 09 Item type filled and existing in J_1BITEMTYPES (non-ISS items)
+        lv_c10   TYPE c LENGTH 1 VALUE 'X', " 10 Material of the item exists in MARA
+        lv_c11   TYPE c LENGTH 1 VALUE 'X', " 11 Plant of the item exists in T001W
+        lv_c12   TYPE c LENGTH 1 VALUE 'X', " 12 Item with plant must have a material number
+        lv_c13   TYPE c LENGTH 1 VALUE ' ', " 13 OFF: material group (MATKL) filled on every item
+        lv_c14   TYPE c LENGTH 1 VALUE 'X', " 14 Unit of measure exists in T006
+        lv_c15   TYPE c LENGTH 1 VALUE 'X', " 15 NCM (NBM) exists in T604F (not for doc. type R)
+        lv_c16   TYPE c LENGTH 1 VALUE 'X', " 16 Business place / company code filled
+        lv_c17   TYPE c LENGTH 1 VALUE 'X', " 17 NF type, doc. type and direction filled
+        lv_c18   TYPE c LENGTH 1 VALUE 'X', " 18 Partner function, partner ID and partner type filled
+        lv_c19   TYPE c LENGTH 1 VALUE 'X', " 19 Posting date and document date filled
+        lv_c20   TYPE c LENGTH 1 VALUE 'X', " 20 Currency (WAERK) filled
+        lv_c21   TYPE c LENGTH 1 VALUE 'X', " 21 At least one item exists
+        lv_c22   TYPE c LENGTH 1 VALUE 'X', " 22 Material usage (MATUSE) filled
+        lv_c23   TYPE c LENGTH 1 VALUE 'X', " 23 CFOP filled
+        lv_c24   TYPE c LENGTH 1 VALUE 'X', " 24 Document reference filled for item types that require it
+        lv_c25   TYPE c LENGTH 1 VALUE 'X', " 25 First digit of the CFOP equal on all items
+        lv_c26   TYPE c LENGTH 1 VALUE 'X', " 26 First digit of the CFOP fits the direction (in/out)
+        lv_c27   TYPE c LENGTH 1 VALUE ' ', " 27 OFF: ICMS/IPI tax law, tax situation, mat. origin filled
+        lv_c28   TYPE c LENGTH 1 VALUE ' ', " 28 OFF: NCM filled
+        lv_c29   TYPE c LENGTH 1 VALUE 'X', " 29 At least one tax line exists
+        lv_c30   TYPE c LENGTH 1 VALUE 'X', " 30 NF form fits legal requirements (size of items / texts)
+        lv_c31   TYPE c LENGTH 1 VALUE 'X', " 31 Document type exists in J_1BDOCTYPES
+        lv_c32   TYPE c LENGTH 1 VALUE 'X', " 32 Direction is 1, 2, 3 or 4
+        lv_c33   TYPE c LENGTH 1 VALUE 'X', " 33 Without MANUAL = 'X', every item needs a reference key (REFKEY)
+        lv_c34   TYPE c LENGTH 1 VALUE 'X', " 34 Valuation type exists in MBEW (items with BWTAR and material)
+        lv_c35   TYPE c LENGTH 1 VALUE 'X', " 35 Plant exists in T001W and its valuation area equals item BWKEY
+        lv_c36   TYPE c LENGTH 1 VALUE 'X', " 36 Valuation area exists in T001K
+        lv_c37   TYPE c LENGTH 1 VALUE 'X', " 37 Tax types of the tax lines exist in J_1BAJ
+        lv_c38   TYPE c LENGTH 1 VALUE 'X', " 38 Posting period open (only doc. type 5 - cancellation)
+        lv_c39   TYPE c LENGTH 1 VALUE 'X', " 39 No negative tax rates
+        lv_c40   TYPE c LENGTH 1 VALUE 'X', " 40 NF-e only: NF-e number filled when a doc. status is set
+        lv_c41   TYPE c LENGTH 1 VALUE 'X', " 41 NF-e only: authorization protocol filled when a doc. status is set
+        lv_c42   TYPE c LENGTH 1 VALUE 'X', " 42 NF-e only: XML version filled
+        lv_c43   TYPE c LENGTH 1 VALUE 'X', " 43 NF-e only: SEFAZ status code filled when a doc. status is set
+        lv_c44   TYPE c LENGTH 1 VALUE 'X', " 44 Not read - 4-decimal tax rate checks always run in the standard
+        lv_c45   TYPE c LENGTH 1 VALUE 'X', " 45 Not read - PAUTA_BASE / UNIT checks always run in the standard
+        lv_c46   TYPE c LENGTH 1 VALUE 'X', " 46 Item tax situation (TAXSITUATION / TAXSITUATIONREG) exists
+        lv_c47   TYPE c LENGTH 1 VALUE 'X'. " 47 Item tax situation IS (TAXSITUATIONIS) exists
 
   CLEAR lv_check.
   lv_check+0(1)  = lv_c01.
