@@ -74,3 +74,10 @@ Guia para trabalho assistido por IA neste repositório. Leia antes de alterar qu
 
 ## 5. Estado e pendências
 Ver [`ZSD_BR_NFSE/README.md`](ZSD_BR_NFSE/README.md) e [`ZSD_BR_NFSE/CHANGELOG.md`](ZSD_BR_NFSE/CHANGELOG.md).
+
+## Agentes
+
+- **`nfse-dev`** (`.claude/agents/nfse-dev.md`) – desenvolvimento: causa, alteração, branch, PR, issues, resultado para o usuário.
+- **`nfse-test`** (`.claude/agents/nfse-test.md`) – testes: roteiro, leitura das evidências no SharePoint, comparação com a NF do SD 226744, registro em `ZSD_BR_NFSE_Evidencias_Teste.md`, pedido de evidências e fechamento de issues.
+
+O `nfse-dev` passa para o `nfse-test` quando há algo a testar; o `nfse-test` devolve ao `nfse-dev` quando a evidência mostra um problema novo.

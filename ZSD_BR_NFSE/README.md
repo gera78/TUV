@@ -38,7 +38,7 @@ Evidências (exports das NFs): SharePoint DZeeTech-Projects › TUV › 2_Techni
 | 0.5 | 04–06.11.2026 | Alexandre Marcondes Silva | PR #1 – mergeado (dump E_DOCNUM, 8B 660/685/150/151, check string, item de serviço, classe A) |
 | 0.6 | 06.11.2026 | Alexandre Marcondes Silva | PR #2 – mergeado (CFOP em `CFOP_10`) |
 | 0.7 | 06.11–01.12.2026 | Alexandre Marcondes Silva | PR #3 – mergeado (simulação no Validate only, CBS/IBS em `OBJ_ITEM_ADD`, sincronização com o SAP de 01.12.2026) |
-| 0.8 | 01.12.2026 – | Alexandre Marcondes Silva | **PR #17 – em teste** (layout 56 colunas com PIS/COFINS, tipos PIS/COFINS, texto de cabeçalho, CSV 56/57) |
+| 0.8 | 01.12.2026 | Alexandre Marcondes Silva | PR #17 – mergeado (layout 56 colunas com PIS/COFINS, tipos PIS/COFINS, texto de cabeçalho, CSV 56/57). Testes pendentes: T04 (erro 007), T05, T10 |
 
 ## Issues
 
@@ -56,7 +56,16 @@ Evidências (exports das NFs): SharePoint DZeeTech-Projects › TUV › 2_Techni
 | OT7 / OT8 | `HDR_TEXT_ID` a definir; `infCpl` via BAdI `ZI_NFE_ADD_DATA` (bloco 0a) |
 | P1 / P1a | Série e uso do `NFNUM` (RPS) |
 | P25 | Material (`MATNR`) determinado pelo código de serviço |
-| Testes v0.8 | Roteiro T02–T10 (PR #17) – usar RPS novo (RPS 37379 já é a NF 226751) |
+| Testes v0.8 | Pendentes T04 (caso com erro 007), T05 (aviso 023), T10 (CSV – NFS-e autorizada); configuração `COLLCODE` e texto PT do material 4083 |
 | Estorno | NFs de teste 226751–226753, 226756, 226758, 226759, 226761, 226764, 226771 antes de enviar à Prefeitura |
 
-Detalhes em [CHANGELOG.md](CHANGELOG.md) (a seção da v0.8 está no PR #17 até o merge).
+Detalhes em [CHANGELOG.md](CHANGELOG.md).
+
+## Agentes de IA (Claude Code)
+
+| Agente | Arquivo | Para quê |
+|---|---|---|
+| `nfse-dev` | [`.claude/agents/nfse-dev.md`](../.claude/agents/nfse-dev.md) | Analisar problemas, alterar código/documentação, abrir branch e PR, registrar issues e resultados |
+| `nfse-test` | [`.claude/agents/nfse-test.md`](../.claude/agents/nfse-test.md) | Montar o roteiro, ler as evidências do SharePoint, comparar com a NF de referência, registrar resultados e pedir o que falta para fechar issues |
+
+Comandos: `/sap-sync` (gravar código ativo do SAP antes de alterar) e `/release-check` (checklist antes de fechar uma versão).
