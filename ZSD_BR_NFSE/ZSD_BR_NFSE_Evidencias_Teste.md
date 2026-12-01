@@ -154,3 +154,28 @@ Observações dos últimos testes (para o fiscal):
 | Descrição do material | Português | inglês (v0.7) |
 
 NFs de teste a estornar antes de qualquer envio à Prefeitura (J1BNFE): 226751, 226752, 226753, 226756, 226758, 226759, 226761, 226764, 226771.
+
+## 4. Roteiro de teste – versão 0.8 (PR #17)
+
+Arquivo: **"Emissão NFS novo formato (003).xlsm"**, aba "Emissão NF - Ductor". Linha de referência: linha 3 – WINITY (cliente 2632597), serviço R$ 2.000,00, código 1902, dentro de SP, ISS não retido.
+
+| Coluna | J PIS DEV. | K COFINS DEV. | L CBS DEV. | M IBS DEV. | N INSS | O IRRF | P PIS RET. | Q COFINS RET. | R CSLL | S ISS | T Alíq. |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Valor | 33,00 | 152,00 | 18,00 | 2,00 | 0 | 30,00 | 13,00 | 60,00 | 20,00 | 100,00 | 5% |
+
+**Pré-requisitos:** `ZSD_BR_NFSE_TOP`, `ZSD_BR_NFSE_F01`, `ZSD_BR_NFSE_F03` da branch `ajustes/v0.8` ativados; parâmetros `TAXTYP_PIS`, `TAXTYP_COF`, `TAXTYP_PIS_WHT`, `TAXTYP_COF_WHT` (propostas IPSN / ICON / IPSQ / ICOQ); opcional `COLLCODE` IPSQ / ICOQ = 5952.
+
+| ID | Teste | Passos | Resultado esperado | Obtido | OK/NOK |
+|---|---|---|---|---|---|
+| T01 | Layout novo aceito (#16) | Upload do arquivo novo em **Validate only** | Sem mensagem 001; linhas válidas com status V | | |
+| T02 | Campos novos gravados | SE16 `ZSD_BR_NFSE_DATA` do arquivo do T01 | Linha 3: `PIS_DUE_AMT` 33,00, `COFINS_DUE_AMT` 152,00, `PIS_WHT_AMT` 13,00, `COFINS_WHT_AMT` 60,00; `CBS_WHT_AMT`/`IBS_WHT_AMT` 0 | | |
+| T03 | Layout antigo rejeitado | Upload de uma planilha do modelo antigo | 001 "column J: expected PIS DEVIDO" | | |
+| T04 | Validação 007 com PIS/COFINS retido | Linha com retenções (IRRF + PIS + COFINS + CSLL + INSS) maiores que o valor do serviço | 007 com o total incluindo PIS/COFINS retido | | |
+| T05 | Validação 023 PIS/COFINS | Validate only sem o parâmetro `TAXTYP_PIS_WHT` | Aviso 023 "Tax type not configured for PIS (withheld)" | | |
+| T06 | Linhas de imposto PIS/COFINS | Execução real da linha 3; export `J_1BNFSTX` | PIS devido (IPSN) 33,00 e COFINS devido (ICON) 152,00 **sem** Withholding Tax; PIS retido (IPSQ) 13,00 e COFINS retido (ICOQ) 60,00 **com** Withholding Tax / Tax Incl. in Net Value = X; CSLL, IRRF com X / X | | |
+| T07 | Total da NF | Export `J_1BNFDOC` da NF do T06 | Total = 2.000,00 (comparar com OT12 se `SEND_CBS_IBS` ligado) | | |
+| T08 | Texto de cabeçalho sem `HDR_TEXT_ID` | Parâmetro vazio; J1B3N | Descrição (coluna AJ) nas mensagens e no texto de cabeçalho | | |
+| T09 | Texto de cabeçalho com `HDR_TEXT_ID` | Parâmetro preenchido; J1B3N | Descrição no texto de cabeçalho com o ID do parâmetro | | |
+| T10 | Arquivo de saída CSV | Opção 3 com NF autorizada do T06 | Colunas 56 / 57 = 33,00 / 152,00 | | |
+
+Evidências: exports `J_1BNFDOC` / `J_1BNFLIN` / `J_1BNFSTX` e SE16 `ZSD_BR_NFSE_DATA` na pasta *IT Unit test Documentation* do SharePoint.

@@ -35,6 +35,8 @@
 * 06.11.2026  Alexandre Marcondes Silva                               *
 * v0.5 - ZSD_BR_NFSE_PARM with delivery class A; maintenance flag     *
 *   follows the change-logging flag. New message 047.                 *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - PIS/COFINS due and withheld fields in ZSD_BR_NFSE_DATA.      *
 *---------------------------------------------------------------------*
 REPORT zsd_br_nfse_ddic_gen.
 

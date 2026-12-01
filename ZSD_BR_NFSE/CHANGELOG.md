@@ -38,7 +38,7 @@ Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7e
 | OT13 | Valores fixos no código que ignoram parâmetros: `TAXLW3` = I01 (ISS > 0) / I02; tipo de ISS ISSA/ISSB/ISSE/ISSF. As validações 023/025 continuam verificando `TAXTYP_ISS` e `TAXLW3` nos parâmetros | Decidir: manter fixo (e tirar das validações) ou voltar aos parâmetros |
 | OT14 | Domicílio fiscal do ISS (`TAX_LOC`) = `SP` + município da prestação: para serviço dentro de SP (coluna V vazia) fica só `SP` (NF do SD: `SP 3550308`) | Usar o município do local de negócio quando a coluna V estiver vazia? |
 | OT15 | NBS/NBM pela `ZSD_BR_NBS_DETER` (tabela fora deste repositório); código de serviço agora com zeros à esquerda (pode afetar o parâmetro `MATNR` por código de serviço) | Documentar a tabela; conferir parâmetros `MATNR` / `CCLASSTRIB` / `SRV_DESCRIPTION` |
-| OT16 | `ZSD_BR_NFSE_DATA` com campos novos PIS/COFINS – DDIC alterado no SAP, não refletido no gerador (`ZSD_BR_NFSE_DDIC_GEN`) nem no `ZSD_BR_NFSE_DDIC.md` | Atualizar especificação e gerador |
+| OT16 | `ZSD_BR_NFSE_DATA` com campos novos PIS/COFINS – DDIC alterado no SAP | ✅ especificação e gerador atualizados (`PIS_DUE_AMT`, `COFINS_DUE_AMT`, `PIS_WHT_AMT`, `COFINS_WHT_AMT`) – conferir nomes dos elementos de dados na SE11 |
 
 ---
 
