@@ -4,10 +4,38 @@ Cada versão lista os problemas tratados, o que foi alterado e os objetos SAP a 
 
 | Versão | Data | Alterado por | Resumo |
 |---|---|---|---|
-| [0.7](#versão-07--em-andamento) | 06.11.2026 – | Alexandre Marcondes Silva | Open topics da 0.5: simulação no Validate only, descrição em PT, série e código de recolhimento por parâmetro |
+| [0.8](#versão-08--em-andamento) | 01.12.2026 – | Alexandre Marcondes Silva | Revisão da versão ativa no SAP (01.12.2026): PIS/COFINS, texto de cabeçalho; open topics novos |
+| [0.7](#versão-07--em-andamento) | 06.11.2026 – 01.12.2026 | Alexandre Marcondes Silva | Open topics da 0.5: simulação no Validate only, descrição em PT, série e código de recolhimento por parâmetro |
 | [0.6](#versão-06--06112026) | 06.11.2026 | Alexandre Marcondes Silva | Ajustes após o teste de 06.11.2026 (open topics da 0.5) |
 | [0.5](#versão-05--04112026-a-06112026) | 04.11.2026 – 06.11.2026 | Alexandre Marcondes Silva | Correções do teste de criação da NF, check string da NF Writer, tabela de parâmetros classe A, mensagens de configuração como aviso |
 | [0.4](#versão-04--09102026-a-12102026) | 09.10.2026 – 12.10.2026 | Renato Santos | Versão inicial do código, gerador do DDIC, carga de parâmetros, arquivo de saída CSV |
+
+---
+
+## Versão 0.8 – em andamento
+
+**Alterado por:** Alexandre Marcondes Silva
+**Branch:** `ajustes/v0.8`
+
+Revisão do código ativo no SAP em 01.12.2026 (sincronizado no PR #3, commit 7ea38a9).
+
+### Correções
+
+| # | Problema | Alteração | Objeto |
+|---|---|---|---|
+| 1 | Linhas PIS/COFINS com tipo de imposto trocado: COFINS devido usava `TAXTYP_PIS_WHT`, PIS retido usava `TAXTYP_COF`; as linhas **devidas** marcadas como retidas | Cada valor com o seu parâmetro (`TAXTYP_PIS`, `TAXTYP_COF`, `TAXTYP_PIS_WHT`, `TAXTYP_COF_WHT`); só as retidas com `WITHHOLD`/`TAXINNET` | `ZSD_BR_NFSE_F01` (`BUILD_BAPI_TAXES`) |
+| 2 | Com `HDR_TEXT_ID` preenchido, nenhum texto da descrição era enviado (o `ELSE` foi comentado no SAP) | `HDR_TEXT_ID` vazio: comportamento do SAP (mensagens com `MANUAL = X` + texto de cabeçalho sem ID); preenchido: texto de cabeçalho com o ID | `ZSD_BR_NFSE_F01` (`BUILD_BAPI_TEXTS`) |
+
+### Open topics (revisão de 01.12.2026)
+
+| # | Tema | Situação |
+|---|---|---|
+| #16 | **Layout novo da planilha** – upload rejeitado com 001 "column J: expected CBS Devido"; colunas PIS/COFINS (`PIS_DUE_AMT`, `COFINS_DUE_AMT`, `PIS_WHT_AMT`, `COFINS_WHT_AMT`) não estão no `BUILD_LAYOUT`, então nunca são lidas | Aguarda o novo modelo da planilha |
+| OT12 | Total da NF 2.040,00 com `SEND_CBS_IBS` ligado (CBS/IBS devidos somados) – NF 226771 | Fiscal: CBS/IBS como linhas de imposto ou só classificação (NF do SD)? Entram no total? |
+| OT13 | Valores fixos no código que ignoram parâmetros: `TAXLW3` = I01 (ISS > 0) / I02; tipo de ISS ISSA/ISSB/ISSE/ISSF. As validações 023/025 continuam verificando `TAXTYP_ISS` e `TAXLW3` nos parâmetros | Decidir: manter fixo (e tirar das validações) ou voltar aos parâmetros |
+| OT14 | Domicílio fiscal do ISS (`TAX_LOC`) = `SP` + município da prestação: para serviço dentro de SP (coluna V vazia) fica só `SP` (NF do SD: `SP 3550308`) | Usar o município do local de negócio quando a coluna V estiver vazia? |
+| OT15 | NBS/NBM pela `ZSD_BR_NBS_DETER` (tabela fora deste repositório); código de serviço agora com zeros à esquerda (pode afetar o parâmetro `MATNR` por código de serviço) | Documentar a tabela; conferir parâmetros `MATNR` / `CCLASSTRIB` / `SRV_DESCRIPTION` |
+| OT16 | `ZSD_BR_NFSE_DATA` com campos novos PIS/COFINS – DDIC alterado no SAP, não refletido no gerador (`ZSD_BR_NFSE_DDIC_GEN`) nem no `ZSD_BR_NFSE_DDIC.md` | Atualizar especificação e gerador |
 
 ---
 

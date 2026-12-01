@@ -53,6 +53,10 @@
 * - CBS/IBS tax situation, code and classification in OBJ_ITEM_ADD    *
 *   (BAPI_J_1BNFLIN_ADD); parameters CBSIBS_TAXSIT / CBSIBS_CST.      *
 *   CCLASSTRIBREG from column BB (regular taxation).                  *
+* 01.12.2026  Alexandre Marcondes Silva                               *
+* v0.8 - PIS/COFINS tax lines: correct tax type per amount, due       *
+*   lines not withheld. Header text sent with HDR_TEXT_ID when the    *
+*   parameter is filled.                                              *
 *---------------------------------------------------------------------*
 
 *&---------------------------------------------------------------------*
@@ -2162,10 +2166,13 @@ FORM build_bapi_taxes USING    us_data TYPE zsd_br_nfse_data
     PERFORM append_tax USING us_data-service_amount us_data-cbs_wht_amt  gc_p_taxtyp_cbs_wt abap_true  CHANGING ct_tax.
     PERFORM append_tax USING us_data-service_amount us_data-ibs_wht_amt  gc_p_taxtyp_ibs_wt abap_true  CHANGING ct_tax.
   ENDIF.
-  PERFORM append_tax USING us_data-service_amount us_data-pis_due_amt    gc_p_taxtyp_pis     abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-cofins_due_amt gc_p_taxtyp_pis_wht abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-pis_wht_amt    gc_p_taxtyp_cof     abap_true CHANGING ct_tax.
-  PERFORM append_tax USING us_data-service_amount us_data-cofins_wht_amt gc_p_taxtyp_cof_wht abap_true CHANGING ct_tax.
+* PIS / COFINS: due lines are not withheld; each amount with its own
+* tax type parameter (v0.8 - COFINS due used TAXTYP_PIS_WHT and PIS
+* withheld used TAXTYP_COF, all four lines were flagged as withheld)
+  PERFORM append_tax USING us_data-service_amount us_data-pis_due_amt    gc_p_taxtyp_pis     abap_false CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_due_amt gc_p_taxtyp_cof     abap_false CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-pis_wht_amt    gc_p_taxtyp_pis_wht abap_true  CHANGING ct_tax.
+  PERFORM append_tax USING us_data-service_amount us_data-cofins_wht_amt gc_p_taxtyp_cof_wht abap_true  CHANGING ct_tax.
 
   PERFORM append_tax USING us_data-service_amount us_data-inss_amt       gc_p_taxtyp_inss    abap_true CHANGING ct_tax.
   PERFORM append_tax USING us_data-service_amount us_data-irrf_wht_amt   gc_p_taxtyp_irrf    abap_true CHANGING ct_tax.
@@ -2339,16 +2346,19 @@ FORM build_bapi_texts USING    us_data  TYPE zsd_br_nfse_data
     ENDIF.
   ENDLOOP.
 
+* HDR_TEXT_ID empty: header message (MANUAL = X) and header text with
+* empty text ID (behaviour set in SAP on 01.12.2026). HDR_TEXT_ID
+* filled: header text with that ID only (v0.8 - with the parameter
+* filled nothing was sent at all).
   LOOP AT lt_lines INTO lv_line.
     IF lv_text_id IS INITIAL.
       lv_seq = lv_seq + 1.
       APPEND VALUE bapi_j_1bnfftx( seqnum = lv_seq linnum = 1 message = lv_line manual = 'X' ) TO ct_text.
-*    ELSE.
-*     "*" = new paragraph: one line of the description per paragraph
-      APPEND VALUE bapi_j_1bnftextheader( text_id   = ''
-                                          text_form = '*'
-                                          text_line = lv_line ) TO ct_htext.
     ENDIF.
+*   "*" = new paragraph: one line of the description per paragraph
+    APPEND VALUE bapi_j_1bnftextheader( text_id   = lv_text_id
+                                        text_form = '*'
+                                        text_line = lv_line ) TO ct_htext.
   ENDLOOP.
 
 ENDFORM.
