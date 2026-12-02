@@ -12,6 +12,17 @@ Cada versão lista os problemas tratados, o que foi alterado e os objetos SAP a 
 
 ---
 
+## Próxima versão 0.9 – Em preparação
+
+### Configuração do agente Codex – 02.12.2026
+
+- **Problema:** o repositório não tinha instruções locais do agente `nfse-dev` para o Codex.
+- **Causa:** a configuração existente em `.claude/agents/nfse-dev.md` usa ferramentas e atribuições específicas do Claude Code.
+- **Solução:** adicionar `AGENTS.md` na raiz, adaptando comandos, atribuições e fluxo de publicação ao Codex; documentar o ponto de entrada no README e no Design.
+- **Objetos SAP:** nenhum. Alteração apenas de instruções e documentação, sem transporte ou ativação.
+- **Verificações:** revisão das instruções em relação ao agente original e ao `CLAUDE.md`; verificação do diff e dos links locais. Não se aplica teste no SAP.
+- **Open topics:** nenhum novo; permanecem as pendências funcionais da versão 0.8.
+
 ## Versão 0.8 – 01.12.2026
 
 **Alterado por:** Alexandre Marcondes Silva

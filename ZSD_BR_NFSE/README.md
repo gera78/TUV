@@ -61,7 +61,9 @@ Evidências (exports das NFs): SharePoint DZeeTech-Projects › TUV › 2_Techni
 
 Detalhes em [CHANGELOG.md](CHANGELOG.md).
 
-## Agentes de IA (Claude Code)
+## Agentes de IA
+
+No Codex, as instruções do agente `nfse-dev` ficam em [`AGENTS.md`](../AGENTS.md), na raiz do repositório. A configuração adapta o agente original do Claude Code para as ferramentas disponíveis no Codex, mantendo as regras de desenvolvimento ABAP e a exigência de autorização para publicação externa.
 
 | Agente | Arquivo | Para quê |
 |---|---|---|
