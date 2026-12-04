@@ -2,6 +2,8 @@
 
 **Documento de desenho funcional/técnico**
 
+**Manutenção assistida por IA:** o agente `nfse-dev` do Codex segue [`AGENTS.md`](../AGENTS.md), adaptado de [`.claude/agents/nfse-dev.md`](../.claude/agents/nfse-dev.md). A configuração orienta desenvolvimento e revisão; não altera o desenho funcional nem os objetos SAP.
+
 | Item | Valor |
 |---|---|
 | Projeto | TÜV – Criação de NF Writer a partir de planilha de NFS-e |
